@@ -11,6 +11,9 @@ packages:
   Adhan:
     url: https://github.com/batoulapps/adhan-swift
     exactVersion: 1.5.0
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    exactVersion: 5.103.2
 
 settings:
   base:
@@ -20,6 +23,9 @@ settings:
     # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities)
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
+    # RevenueCat public Apple SDK key (starts with appl_). Public by design; safe to commit.
+    # Leave empty to fall back to StoreKit 2 directly.
+    REVENUECAT_API_KEY: ""
     TARGETED_DEVICE_FAMILY: "1"
 
 targets:
@@ -34,6 +40,7 @@ targets:
       path: Fikr/Info.plist
       properties:
         CFBundleDisplayName: Fikr
+        RevenueCatAPIKey: $(REVENUECAT_API_KEY)
         UILaunchScreen:
           UIColorName: Parchment
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -57,6 +64,8 @@ targets:
     scheme: {}
     dependencies:
       - package: Adhan
+      - package: RevenueCat
+        product: RevenueCat
       - target: ShieldConfiguration
       - target: ShieldAction
       - target: DeviceActivityMonitor

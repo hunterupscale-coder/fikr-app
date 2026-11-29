@@ -46,6 +46,19 @@ ios/
 - If the user reads daily ayat instead of a khatm, Ramadan passages rotate (2:183, 2:185, 2:186, 97:1–5).
 - 60 days before Ramadan, Home shows a countdown card.
 
+## Purchases (RevenueCat)
+`Core/StoreManager.swift` uses the RevenueCat SDK (`purchases-ios-spm` 5.103.2) when `REVENUECAT_API_KEY` is set in `project.yml`, otherwise plain StoreKit 2. The Quran is never behind Plus.
+
+Setup:
+1. App Store Connect › your app › Subscriptions: create group "Fikr Plus" with `fikr.plus.yearly` (7-day free trial) and `fikr.plus.monthly`; In-App Purchases: non-consumable `fikr.plus.lifetime`. Fill in price, display name and review screenshot.
+2. App Store Connect › Users and Access › Integrations › **In-App Purchase** key: generate, download the `.p8` (once only).
+3. RevenueCat dashboard: new project "Fikr" › add App Store app with bundle ID `com.fikrapp.app` › upload the In-App Purchase key (`.p8`, Key ID, Issuer ID) › paste the App-Specific Shared Secret if asked.
+4. RevenueCat › Products: import the three products. › Entitlements: create **`plus`** and attach all three. › Offerings: make the **default** (current) offering with Annual, Monthly and Lifetime packages.
+5. RevenueCat › API keys: copy the **public Apple SDK key** (`appl_…`) into `REVENUECAT_API_KEY` in `project.yml`, then `xcodegen generate`. (The public SDK key is designed to ship inside apps. Never put the secret `sk_…` key in the app.)
+6. Test with a Sandbox tester (App Store Connect › Users and Access › Sandbox) on a real device.
+
+Privacy label: with RevenueCat, declare **Purchases → Purchase History** and **Identifiers → User ID** (RevenueCat's anonymous app user ID), both *not linked for tracking*. "Data Not Collected" no longer applies.
+
 ## Run it on a Mac
 Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a real iPhone (Screen Time shields don't work in the Simulator).
 
@@ -67,10 +80,10 @@ Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a re
 ## Before App Store submission
 - [ ] **Request the Family Controls (Distribution) entitlement** for the app *and* all three extension bundle IDs: https://developer.apple.com/contact/request/family-controls-distribution — do this first, approval can take weeks.
 - [ ] Replace `Resources/daily_portions.json` (sample content) with text generated from Tanzil (verbatim) and licensed translations; have a qualified reviewer check it.
-- [ ] Create the Plus products in App Store Connect: `fikr.plus.yearly` (7-day trial), `fikr.plus.monthly`, `fikr.plus.lifetime`.
+- [ ] Create the Plus products and RevenueCat project (see Purchases above) and set `REVENUECAT_API_KEY`.
 - [ ] Set `AppConfig.supportEmail` in `Features/Paywall/PaywallView.swift`.
-- [ ] Privacy nutrition label: "Data Not Collected".
+- [ ] Privacy nutrition label: Purchase History + User ID (for RevenueCat), not used for tracking; nothing else collected.
 - [ ] Privacy policy + terms URLs.
 
 ## Not built yet (next iterations)
- recitation audio (Quran Foundation API via a small token proxy), tafsir, widgets, more languages, Arabic UI (RTL), local `.storekit` file for testing purchases, unit/UI tests.
+ recitation audio (Quran Foundation API via a small token proxy), tafsir, widgets, more languages, Arabic UI (RTL), unit/UI tests.

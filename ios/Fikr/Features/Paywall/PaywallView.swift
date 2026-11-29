@@ -57,7 +57,7 @@ struct PaywallView: View {
             }
 
             VStack(spacing: 6) {
-                PrimaryButton(title: ctaTitle, isEnabled: !isPurchasing && store.product(selectedID) != nil) {
+                PrimaryButton(title: ctaTitle, isEnabled: !isPurchasing && store.plan(selectedID) != nil) {
                     Task { await buy() }
                 }
                 Link("Can't afford it? Get Plus free — just ask", destination: AppConfig.freePlusRequestURL)
@@ -89,7 +89,7 @@ struct PaywallView: View {
 
     private func planRow(id: String, name: String, note: String, fallbackPrice: String) -> some View {
         let isSelected = selectedID == id
-        let price = store.product(id)?.displayPrice ?? fallbackPrice
+        let price = store.plan(id)?.displayPrice ?? fallbackPrice
         return Button { selectedID = id } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -117,9 +117,8 @@ struct PaywallView: View {
     }
 
     private func buy() async {
-        guard let product = store.product(selectedID) else { return }
         isPurchasing = true
-        _ = await store.purchase(product)
+        _ = await store.purchase(selectedID)
         isPurchasing = false
     }
 }
