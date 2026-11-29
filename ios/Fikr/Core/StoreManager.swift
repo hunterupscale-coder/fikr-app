@@ -1,14 +1,14 @@
 import Foundation
 import StoreKit
 
-/// Tadabbur Plus purchases via StoreKit 2. The Quran itself is never behind this.
+/// Fikr Plus purchases via StoreKit 2. The Quran itself is never behind this.
 /// Create these product IDs in App Store Connect (or a local .storekit file for testing).
 @MainActor
 final class StoreManager: ObservableObject {
     enum ProductID {
-        static let yearly = "tadabbur.plus.yearly"
-        static let monthly = "tadabbur.plus.monthly"
-        static let lifetime = "tadabbur.plus.lifetime"
+        static let yearly = "fikr.plus.yearly"
+        static let monthly = "fikr.plus.monthly"
+        static let lifetime = "fikr.plus.lifetime"
         static let all = [yearly, monthly, lifetime]
     }
 

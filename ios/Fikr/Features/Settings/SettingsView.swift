@@ -24,7 +24,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Tadabbur Plus") {
+                Section("Fikr Plus") {
                     if store.hasPlus {
                         Label("Plus is active. Jazakallahu khairan.", systemImage: "checkmark.seal")
                     } else {

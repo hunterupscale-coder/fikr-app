@@ -2,7 +2,7 @@ import DeviceActivity
 import ManagedSettings
 import Foundation
 
-/// Runs in the background (even when Tadabbur is closed) and puts the pause back on:
+/// Runs in the background (even when Fikr is closed) and puts the pause back on:
 /// - at the start of every day (both modes)
 /// - when a Gentle-mode unlock window ends
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {

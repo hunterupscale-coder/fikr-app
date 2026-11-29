@@ -1,16 +1,16 @@
-# Tadabbur — iOS app
+# Fikr — iOS app
 
 SwiftUI app + three Screen Time extensions. iOS 16+.
 
 ```
 ios/
-  project.yml                 XcodeGen spec (generates Tadabbur.xcodeproj)
+  project.yml                 XcodeGen spec (generates Fikr.xcodeproj)
   Shared/                     Compiled into the app AND every extension
     SharedStore.swift         App Group settings (selection, mode, today's reference, completed days)
     ShieldController.swift    Applies/removes the pause + DeviceActivity schedules
     ReadReminder.swift        Notification that links the pause screen to the reader
     Brand.swift               Brand colours
-  Tadabbur/                   The app
+  Fikr/                   The app
     App/                      Entry point, root routing, notification handling
     Core/                     AppModel (state), QuranContent, StoreManager (StoreKit 2)
     Design/                   Theme (colours, fonts) and shared components
@@ -45,15 +45,15 @@ Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a re
    ```
 3. Open it:
    ```bash
-   open Tadabbur.xcodeproj
+   open Fikr.xcodeproj
    ```
-4. In each of the 4 targets → *Signing & Capabilities*: choose your Team. If the bundle IDs `com.tadabbur.app…` are taken, change the prefix in `project.yml` and the App Group `group.com.tadabbur.app` in `project.yml` **and** `Shared/SharedStore.swift`.
+4. In each of the 4 targets → *Signing & Capabilities*: choose your Team. If the bundle IDs `com.fikrapp.app…` are taken, change the prefix in `project.yml` and the App Group `group.com.fikrapp.app` in `project.yml` **and** `Shared/SharedStore.swift`.
 5. Run on your iPhone. Family Controls works in development builds without Apple's approval.
 
 ## Before App Store submission
 - [ ] **Request the Family Controls (Distribution) entitlement** for the app *and* all three extension bundle IDs: https://developer.apple.com/contact/request/family-controls-distribution — do this first, approval can take weeks.
 - [ ] Replace `Resources/daily_portions.json` (sample content) with text generated from Tanzil (verbatim) and licensed translations; have a qualified reviewer check it.
-- [ ] Create the Plus products in App Store Connect: `tadabbur.plus.yearly` (7-day trial), `tadabbur.plus.monthly`, `tadabbur.plus.lifetime`.
+- [ ] Create the Plus products in App Store Connect: `fikr.plus.yearly` (7-day trial), `fikr.plus.monthly`, `fikr.plus.lifetime`.
 - [ ] Set `AppConfig.supportEmail` in `Features/Paywall/PaywallView.swift`.
 - [ ] Privacy nutrition label: "Data Not Collected".
 - [ ] Privacy policy + terms URLs.

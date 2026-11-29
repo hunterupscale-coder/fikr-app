@@ -5,19 +5,19 @@ import DeviceActivity
 
 extension ManagedSettingsStore.Name {
     /// One named store shared by the app and the monitor extension.
-    static let tadabbur = Self("tadabbur")
+    static let fikr = Self("fikr")
 }
 
 extension DeviceActivityName {
     /// Repeats every day: at the start of each day the pause is switched back on.
-    static let daily = Self("tadabbur.daily")
+    static let daily = Self("fikr.daily")
     /// A one-off window after a reflection in Gentle mode; when it ends the pause returns.
-    static let unlockWindow = Self("tadabbur.unlockWindow")
+    static let unlockWindow = Self("fikr.unlockWindow")
 }
 
 /// Turns the pause (Apple calls it a "shield") on and off for the user's chosen apps.
 enum ShieldController {
-    static var store: ManagedSettingsStore { ManagedSettingsStore(named: .tadabbur) }
+    static var store: ManagedSettingsStore { ManagedSettingsStore(named: .fikr) }
 
     static func applyShields(_ selection: FamilyActivitySelection = SharedStore.shared.selection) {
         let store = self.store

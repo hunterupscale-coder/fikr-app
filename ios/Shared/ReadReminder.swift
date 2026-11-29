@@ -15,7 +15,7 @@ enum ReadReminder {
         content.userInfo = [routeKey: readerRoute]
 
         let request = UNNotificationRequest(
-            identifier: "tadabbur.read.now",
+            identifier: "fikr.read.now",
             content: content,
             trigger: nil
         )

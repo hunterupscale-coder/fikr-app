@@ -25,7 +25,7 @@ jobs:
       - name: Build for iOS Simulator (unsigned)
         run: |
           xcodebuild build \
-            -project Tadabbur.xcodeproj \
-            -scheme Tadabbur \
+            -project Fikr.xcodeproj \
+            -scheme Fikr \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO

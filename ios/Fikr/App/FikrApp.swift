@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 @main
-struct TadabburApp: App {
+struct FikrApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     @StateObject private var store = StoreManager()
@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let route = response.notification.request.content.userInfo[ReadReminder.routeKey] as? String
         if route == ReadReminder.readerRoute {
             PendingRoute.requestReader()
-            NotificationCenter.default.post(name: .tadabburOpenReader, object: nil)
+            NotificationCenter.default.post(name: .fikrOpenReader, object: nil)
         }
         completionHandler()
     }

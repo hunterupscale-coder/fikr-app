@@ -1,4 +1,4 @@
-# Tadabbur (working name)
+# Fikr — Quran Before Scroll
 
 **Pause with the Quran before you scroll.** A Muslim screen-time app that blocks distracting apps (Instagram, TikTok, YouTube…) until you read and reflect on today's Quran verses. Inspired by the BibleScroll concept, built for Muslims, with a focus on understanding, privacy and respectful design.
 

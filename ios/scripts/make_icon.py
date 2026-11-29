@@ -1,4 +1,4 @@
-"""Renders the Tadabbur app icon (dawn over the horizon) as a 1024x1024 PNG.
+"""Renders the Fikr app icon (dawn over the horizon) as a 1024x1024 PNG.
 
 Usage: python3 ios/scripts/make_icon.py <output.png>
 iOS applies the rounded-corner mask itself, so the tile is a full square.

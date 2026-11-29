@@ -1,6 +1,6 @@
-# Execution Plan — "Tadabbur" (working name)
+# Execution Plan — "Fikr"
 
-*Tadabbur* = deep reflection on the Quran. Working name only — check App Store, Play Store and trademark availability before committing.
+*Fikr* (فكر) = reflection — "afala tatafakkarun", will you not reflect? Store title: "Fikr: Quran Before Scroll". (Renamed from the working name "Fikr", which is already used by several App Store apps.) Run a formal trademark check before launch.
 
 ## 1. Positioning
 > **"Pause with the Quran before you scroll."**
@@ -34,7 +34,7 @@ Why we can win in a crowded field (see `02-RESEARCH-MUSLIM-MARKET.md`):
 - `FamilyControls` — authorization + `FamilyActivityPicker` for choosing apps.
 - `ManagedSettings` — apply/remove shields.
 - `DeviceActivity` monitor extension — reset the daily shield at midnight / prayer times.
-- `ShieldConfiguration` extension — custom shield showing an ayah + "Open Tadabbur" button.
+- `ShieldConfiguration` extension — custom shield showing an ayah + "Open Fikr" button.
 - `ShieldAction` extension — handles shield button taps.
 - App Group shared storage between app and extensions.
 - Offline Quran text bundled (Tanzil), translations/audio from QF API with caching within their terms.

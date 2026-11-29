@@ -164,5 +164,5 @@ enum PendingRoute {
 }
 
 extension Notification.Name {
-    static let tadabburOpenReader = Notification.Name("tadabburOpenReader")
+    static let fikrOpenReader = Notification.Name("fikrOpenReader")
 }

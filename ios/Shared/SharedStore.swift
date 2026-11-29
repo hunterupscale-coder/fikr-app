@@ -3,7 +3,7 @@ import FamilyControls
 
 /// Shared App Group identifier. Must match the entitlements of the app and all extensions.
 enum AppGroup {
-    static let id = "group.com.tadabbur.app"
+    static let id = "group.com.fikrapp.app"
 }
 
 /// How strict the daily pause is.

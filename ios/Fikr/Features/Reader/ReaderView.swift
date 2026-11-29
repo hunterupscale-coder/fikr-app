@@ -68,7 +68,7 @@ struct ReaderView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     if context == .onboarding {
-                        Eyebrow(text: "Your first tadabbur · \(portion.reference)")
+                        Eyebrow(text: "Your first reflection · \(portion.reference)")
                     }
                     AyahBlock(portion: portion, surface: surface, arabicSize: 30)
 

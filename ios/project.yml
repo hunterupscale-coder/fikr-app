@@ -1,8 +1,8 @@
-# XcodeGen spec — run `xcodegen generate` inside ios/ to create Tadabbur.xcodeproj
+# XcodeGen spec — run `xcodegen generate` inside ios/ to create Fikr.xcodeproj
 # Install: brew install xcodegen
-name: Tadabbur
+name: Fikr
 options:
-  bundleIdPrefix: com.tadabbur
+  bundleIdPrefix: com.fikrapp
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
@@ -18,16 +18,16 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
 
 targets:
-  Tadabbur:
+  Fikr:
     type: application
     platform: iOS
     sources:
-      - path: Tadabbur
+      - path: Fikr
       - path: Shared
     info:
-      path: Tadabbur/Info.plist
+      path: Fikr/Info.plist
       properties:
-        CFBundleDisplayName: Tadabbur
+        CFBundleDisplayName: Fikr
         UILaunchScreen:
           UIColorName: Parchment
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -36,16 +36,16 @@ targets:
           - Newsreader-Variable.ttf
           - Inter-Variable.ttf
         CFBundleURLTypes:
-          - CFBundleURLName: com.tadabbur.app
-            CFBundleURLSchemes: [tadabbur]
+          - CFBundleURLName: com.fikrapp.app
+            CFBundleURLSchemes: [fikr]
     entitlements:
-      path: Tadabbur/Tadabbur.entitlements
+      path: Fikr/Fikr.entitlements
       properties:
         com.apple.developer.family-controls: true
-        com.apple.security.application-groups: [group.com.tadabbur.app]
+        com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme: {}
     dependencies:
@@ -62,7 +62,7 @@ targets:
     info:
       path: ShieldConfiguration/Info.plist
       properties:
-        CFBundleDisplayName: Tadabbur Shield
+        CFBundleDisplayName: Fikr Shield
         NSExtension:
           NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
@@ -70,10 +70,10 @@ targets:
       path: ShieldConfiguration/ShieldConfiguration.entitlements
       properties:
         com.apple.developer.family-controls: true
-        com.apple.security.application-groups: [group.com.tadabbur.app]
+        com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app.ShieldConfiguration
+        PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.ShieldConfiguration
 
   ShieldAction:
     type: app-extension
@@ -84,7 +84,7 @@ targets:
     info:
       path: ShieldAction/Info.plist
       properties:
-        CFBundleDisplayName: Tadabbur Shield Action
+        CFBundleDisplayName: Fikr Shield Action
         NSExtension:
           NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
@@ -92,10 +92,10 @@ targets:
       path: ShieldAction/ShieldAction.entitlements
       properties:
         com.apple.developer.family-controls: true
-        com.apple.security.application-groups: [group.com.tadabbur.app]
+        com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app.ShieldAction
+        PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.ShieldAction
 
   DeviceActivityMonitor:
     type: app-extension
@@ -106,7 +106,7 @@ targets:
     info:
       path: DeviceActivityMonitor/Info.plist
       properties:
-        CFBundleDisplayName: Tadabbur Monitor
+        CFBundleDisplayName: Fikr Monitor
         NSExtension:
           NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).DeviceActivityMonitorExtension
@@ -114,7 +114,7 @@ targets:
       path: DeviceActivityMonitor/DeviceActivityMonitor.entitlements
       properties:
         com.apple.developer.family-controls: true
-        com.apple.security.application-groups: [group.com.tadabbur.app]
+        com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app.DeviceActivityMonitor
+        PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.DeviceActivityMonitor

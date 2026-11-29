@@ -20,7 +20,7 @@ struct RootView: View {
             }
             .environmentObject(model)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .tadabburOpenReader)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .fikrOpenReader)) { _ in
             if model.isOnboarded { model.openReaderIfRequested() }
         }
         .onChange(of: scenePhase) { phase in

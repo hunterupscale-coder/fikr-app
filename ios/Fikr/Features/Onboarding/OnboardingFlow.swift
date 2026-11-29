@@ -113,7 +113,7 @@ struct OnboardingFlow: View {
             DawnMark(size: 88)
             Text("Pause with the Quran before you scroll.")
                 .font(TFont.serif(44, relativeTo: .largeTitle))
-            Text("When you open Instagram or TikTok, Tadabbur gives you a quiet minute with today's ayah first — Arabic, meaning, and one question to carry.")
+            Text("When you open Instagram or TikTok, Fikr gives you a quiet minute with today's ayah first — Arabic, meaning, and one question to carry.")
                 .font(TFont.ui(17))
                 .foregroundStyle(Color.inkSecondary)
             Spacer()
@@ -245,7 +245,7 @@ struct OnboardingFlow: View {
     private var permission: some View {
         page(eyebrow: "One permission",
              title: "To pause \(model.hardestApp), we need Screen Time access",
-             subtitle: "Apple will ask you next. This lets Tadabbur show a pause when you open the apps you choose — nothing more.",
+             subtitle: "Apple will ask you next. This lets Fikr show a pause when you open the apps you choose — nothing more.",
              cta: "Allow Screen Time access",
              action: {
                  Task {
