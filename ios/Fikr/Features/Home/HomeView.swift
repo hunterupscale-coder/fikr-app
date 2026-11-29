@@ -9,10 +9,11 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                    RamadanCard()
                     todayCard
                     PrayerCard()
                     stats
-                    if model.readingPlan == .khatm { khatmProgress }
+                    if model.readingPlan == .khatm && !model.isRamadanKhatmActive { khatmProgress }
                     quranLink
                     pausing
                 }
@@ -70,6 +71,9 @@ struct HomeView: View {
     }
 
     private var cardSubtitle: String {
+        if model.isReadingThrough {
+            return "Next in your read-through · \(model.todayPortion.ayat.count) ayat"
+        }
         switch model.readingPlan {
         case .daily:
             return model.isTodayCompleted ? "Reflected today. Read again anytime." : "About 2 minutes · Arabic, meaning and one question"

@@ -40,6 +40,12 @@ ios/
 - During a prayer window the shield reads "It's time for Dhuhr" with **I've prayed** (honour system) / Not now. "I've prayed" is remembered for the day so the pause doesn't restart.
 - Uses 5 of the 20 DeviceActivity schedules iOS allows per app (plus daily + unlock window).
 
+## Ramadan mode
+- Settings › Ramadan: Automatic (Umm al-Qura calendar) / Always on / Off, a ±2-day Hijri adjustment for local moon sighting, and the **Ramadan khatm** (default on, 10 ayat per pause, adjustable 3–40).
+- During Ramadan: each pause continues the khatm; Home shows "Ramadan Mubarak · Day N of 30", an iftar/suhoor countdown (from the prayer-time location), the juz-of-the-day goal with a gentle ahead/on-track/behind line, and "seek Laylat al-Qadr" in the last ten nights. The shield subtitle reads "Ramadan N · <reference>".
+- If the user reads daily ayat instead of a khatm, Ramadan passages rotate (2:183, 2:185, 2:186, 97:1–5).
+- 60 days before Ramadan, Home shows a countdown card.
+
 ## Run it on a Mac
 Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a real iPhone (Screen Time shields don't work in the Simulator).
 
@@ -67,4 +73,4 @@ Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a re
 - [ ] Privacy policy + terms URLs.
 
 ## Not built yet (next iterations)
-Ramadan mode, recitation audio (Quran Foundation API via a small token proxy), tafsir, widgets, more languages, Arabic UI (RTL), local `.storekit` file for testing purchases, unit/UI tests.
+ recitation audio (Quran Foundation API via a small token proxy), tafsir, widgets, more languages, Arabic UI (RTL), local `.storekit` file for testing purchases, unit/UI tests.

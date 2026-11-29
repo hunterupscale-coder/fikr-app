@@ -1,12 +1,47 @@
 {
-  "welcome": { "surah": 103, "from": 1, "to": 3, "reflection": "Allah swears by time itself. What will the next ten minutes of yours hold?" },
+  "welcome": {
+    "surah": 103,
+    "from": 1,
+    "to": 3,
+    "reflection": "Allah swears by time itself. What will the next ten minutes of yours hold?"
+  },
   "daily": [
-    { "surah": 13, "from": 28, "to": 28, "reflection": "You reached for your phone looking for something. This ayah names where hearts actually find rest." },
-    { "surah": 94, "from": 5, "to": 6, "reflection": "Ease is promised twice, right beside the hardship. What hardship are you carrying today?" },
-    { "surah": 112, "from": 1, "to": 4, "reflection": "Nothing compares to Him. What have you been giving the attention that belongs to Him?" },
-    { "surah": 2, "from": 152, "to": 152, "reflection": "Remember Him, and He remembers you. Where could you fit His remembrance into today?" },
-    { "surah": 108, "from": 1, "to": 3, "reflection": "Gratitude here is answered with prayer. Which blessing will you thank Him for in your next salah?" },
-    { "surah": 103, "from": 1, "to": 3, "reflection": "Time is the one thing your phone takes quietly. Who will you encourage towards good today?" }
+    {
+      "surah": 13,
+      "from": 28,
+      "to": 28,
+      "reflection": "You reached for your phone looking for something. This ayah names where hearts actually find rest."
+    },
+    {
+      "surah": 94,
+      "from": 5,
+      "to": 6,
+      "reflection": "Ease is promised twice, right beside the hardship. What hardship are you carrying today?"
+    },
+    {
+      "surah": 112,
+      "from": 1,
+      "to": 4,
+      "reflection": "Nothing compares to Him. What have you been giving the attention that belongs to Him?"
+    },
+    {
+      "surah": 2,
+      "from": 152,
+      "to": 152,
+      "reflection": "Remember Him, and He remembers you. Where could you fit His remembrance into today?"
+    },
+    {
+      "surah": 108,
+      "from": 1,
+      "to": 3,
+      "reflection": "Gratitude here is answered with prayer. Which blessing will you thank Him for in your next salah?"
+    },
+    {
+      "surah": 103,
+      "from": 1,
+      "to": 3,
+      "reflection": "Time is the one thing your phone takes quietly. Who will you encourage towards good today?"
+    }
   ],
   "khatmPrompts": [
     "Which word or phrase from these ayat will you carry with you today?",
@@ -15,5 +50,31 @@
     "How could today look different if you lived these ayat?",
     "Who could you share one of these ayat with today?",
     "What do these ayat teach you about Allah?"
+  ],
+  "ramadan": [
+    {
+      "surah": 2,
+      "from": 183,
+      "to": 183,
+      "reflection": "Fasting is prescribed so that you may become mindful of Allah. What is one thing you will hold back from today, for His sake?"
+    },
+    {
+      "surah": 2,
+      "from": 185,
+      "to": 185,
+      "reflection": "Ramadan is the month the Quran was sent down. How will you make room for it today?"
+    },
+    {
+      "surah": 2,
+      "from": 186,
+      "to": 186,
+      "reflection": "He says He is near and answers. What will you ask Him for before iftar today?"
+    },
+    {
+      "surah": 97,
+      "from": 1,
+      "to": 5,
+      "reflection": "One night better than a thousand months. How will you seek it in the last ten nights?"
+    }
   ]
 }

@@ -12,6 +12,7 @@ Outputs:
   quran-uthmani.txt   Copied BYTE-FOR-BYTE. Tanzil's licence forbids changing the text.
   en-pickthall.txt    sura|aya|text, with a source header (public-domain translation)
   surahs.json         [{number, name, englishName, arabicName, ayahCount, revelation}]
+  juz.json            [{juz, surah, ayah}] start of each of the 30 juz
 """
 import json
 import shutil
@@ -65,6 +66,15 @@ def main(src: Path, out: Path) -> None:
         })
     assert sum(s["ayahCount"] for s in surahs) == 6236
     (out / "surahs.json").write_text(json.dumps(surahs, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    # 4. Juz (para) start positions, for the Ramadan "juz of the day" goal
+    starts = {}
+    for c in info:
+        for v in c["verses"]:
+            starts.setdefault(v["juz"], {"juz": v["juz"], "surah": c["chapter"], "ayah": v["verse"]})
+    juz = [starts[n] for n in sorted(starts)]
+    assert len(juz) == 30 and juz[0] == {"juz": 1, "surah": 1, "ayah": 1}
+    (out / "juz.json").write_text(json.dumps(juz) + "\n", encoding="utf-8")
 
     print(f"OK: 6236 verses, 114 surahs -> {out}")
 

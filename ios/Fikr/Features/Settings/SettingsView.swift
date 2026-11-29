@@ -32,6 +32,14 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Ramadan") {
+                    NavigationLink {
+                        RamadanSettingsView()
+                    } label: {
+                        LabeledContent("Ramadan mode", value: model.ramadanSetting.title)
+                    }
+                }
+
                 Section("Reading") {
                     Picker("Each pause brings", selection: $model.readingPlan) {
                         ForEach(ReadingPlan.allCases) { Text($0.title).tag($0) }

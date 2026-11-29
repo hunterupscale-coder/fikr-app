@@ -51,6 +51,23 @@ final class AppModel: ObservableObject {
             refreshActivePrayer()
         }
     }
+    @Published var ramadanSetting: RamadanModeSetting {
+        didSet { local.set(ramadanSetting.rawValue, forKey: "ramadanSetting"); refreshTodayReference() }
+    }
+    /// Shift the Hijri date by ±2 days to match local moon sighting.
+    @Published var hijriOffset: Int {
+        didSet { local.set(hijriOffset, forKey: "hijriOffset"); refreshTodayReference() }
+    }
+    /// During Ramadan, each pause continues a 30-day khatm.
+    @Published var ramadanKhatm: Bool {
+        didSet { local.set(ramadanKhatm, forKey: "ramadanKhatm"); refreshTodayReference() }
+    }
+    @Published var ramadanAyatPerSession: Int {
+        didSet { local.set(ramadanAyatPerSession, forKey: "ramadanAyatPerSession"); refreshTodayReference() }
+    }
+    @Published private(set) var khatmsCompleted: Int {
+        didSet { local.set(khatmsCompleted, forKey: "khatmsCompleted") }
+    }
     /// The prayer whose pause is active now (mirrors the shared store, which the extension updates).
     @Published private(set) var activePrayer: Salah?
     private let locationProvider = LocationProvider()
@@ -65,6 +82,12 @@ final class AppModel: ObservableObject {
         mode = SharedStore.shared.mode
         selection = SharedStore.shared.selection
         prayerSettings = SharedStore.shared.prayerSettings
+        ramadanSetting = RamadanModeSetting(rawValue: local.string(forKey: "ramadanSetting") ?? "") ?? .automatic
+        hijriOffset = local.integer(forKey: "hijriOffset")
+        ramadanKhatm = local.object(forKey: "ramadanKhatm") as? Bool ?? true
+        let ramadanPerSession = local.integer(forKey: "ramadanAyatPerSession")
+        ramadanAyatPerSession = ramadanPerSession == 0 ? 10 : ramadanPerSession
+        khatmsCompleted = local.integer(forKey: "khatmsCompleted")
         activePrayer = SharedStore.shared.activePrayer
         readingPlan = ReadingPlan(rawValue: local.string(forKey: "readingPlan") ?? "") ?? .daily
         let perSession = local.integer(forKey: "ayatPerSession")
@@ -83,6 +106,12 @@ final class AppModel: ObservableObject {
 
     /// What the next pause asks the user to read.
     var todayPortion: Portion {
+        if isRamadanKhatmActive {
+            return QuranContent.shared.khatmPortion(at: khatmPosition, size: ramadanAyatPerSession)
+        }
+        if isRamadanModeActive && readingPlan == .daily {
+            return QuranContent.shared.ramadanPortion(day: ramadanStatus.day ?? 1)
+        }
         switch readingPlan {
         case .daily: return QuranContent.shared.dailyPortion()
         case .khatm: return QuranContent.shared.khatmPortion(at: khatmPosition, size: ayatPerSession)
@@ -93,7 +122,11 @@ final class AppModel: ObservableObject {
     var khatmProgress: Double { QuranContent.shared.progress(of: khatmPosition) }
 
     func refreshTodayReference() {
-        shared.todayReference = todayPortion.reference
+        if isRamadanModeActive, let day = ramadanStatus.day {
+            shared.todayReference = "Ramadan \(day) · \(todayPortion.reference)"
+        } else {
+            shared.todayReference = todayPortion.reference
+        }
     }
 
     // MARK: Stats (all on-device)
@@ -168,8 +201,10 @@ final class AppModel: ObservableObject {
     }
 
     func finishReading(_ choice: AfterReading) {
-        if readingPlan == .khatm {
-            khatmPosition = QuranContent.shared.position(after: todayPortion)
+        if isReadingThrough {
+            let next = QuranContent.shared.position(after: todayPortion)
+            if next == .start && khatmPosition != .start { khatmsCompleted += 1 }
+            khatmPosition = next
         }
         shared.markTodayCompleted()
         completedDays = shared.completedDays
@@ -188,6 +223,41 @@ final class AppModel: ObservableObject {
     }
 
     var unlockMinutes: Int { shared.unlockMinutes }
+
+    // MARK: Ramadan
+
+    var ramadanStatus: RamadanStatus { RamadanCalendar.status(hijriOffset: hijriOffset) }
+
+    var isRamadanModeActive: Bool {
+        switch ramadanSetting {
+        case .on: return true
+        case .off: return false
+        case .automatic: return ramadanStatus.isRamadan
+        }
+    }
+
+    var isRamadanKhatmActive: Bool { isRamadanModeActive && ramadanKhatm }
+
+    /// Each pause continues the read-through (normal khatm plan, or Ramadan khatm).
+    var isReadingThrough: Bool { readingPlan == .khatm || isRamadanKhatmActive }
+
+    var currentJuz: Int { QuranContent.shared.juz(containing: khatmPosition) }
+
+    /// Gentle progress line for a one-juz-a-day Ramadan khatm.
+    var ramadanGoalSummary: String {
+        guard let day = ramadanStatus.day else { return "Reading one juz a day completes the Quran in 30 days." }
+        let goal = min(30, day)
+        let done = currentJuz - 1
+        if done >= goal { return "Ahead of schedule — MashaAllah. Today's goal: Juz \(goal)." }
+        if currentJuz == goal { return "On track. Today's goal: finish Juz \(goal)." }
+        let behind = goal - currentJuz
+        return "Today's goal is Juz \(goal). You're \(behind) juz behind — every ayah counts, no pressure."
+    }
+
+    func startRamadanKhatm() {
+        ramadanKhatm = true
+        khatmPosition = .start
+    }
 
     // MARK: Prayer times
 

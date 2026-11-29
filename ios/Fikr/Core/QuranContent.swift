@@ -66,20 +66,26 @@ final class QuranContent {
     private let arabic: [Int: [String]]       // surah -> ayat (index 0 = ayah 1)
     private let english: [Int: [String]]
     private let reflections: Reflections
+    /// Start of each juz, in order (index 0 = juz 1).
+    let juzStarts: [QuranPosition]
 
     private struct CuratedPortion: Codable { let surah: Int; let from: Int; let to: Int; let reflection: String }
     private struct Reflections: Codable {
         let welcome: CuratedPortion
         let daily: [CuratedPortion]
         let khatmPrompts: [String]
+        let ramadan: [CuratedPortion]
     }
+    private struct JuzStart: Codable { let juz: Int; let surah: Int; let ayah: Int }
 
     private init() {
         surahs = Self.decode([Surah].self, "surahs")
         reflections = Self.decode(Reflections.self, "daily_reflections")
+        juzStarts = Self.decode([JuzStart].self, "juz").map { QuranPosition(surah: $0.surah, ayah: $0.ayah) }
         arabic = Self.loadVerses("quran-uthmani")
         english = Self.loadVerses("en-pickthall")
-        precondition(surahs.count == 114 && arabic.count == 114 && english.count == 114, "Quran content incomplete")
+        precondition(surahs.count == 114 && arabic.count == 114 && english.count == 114 && juzStarts.count == 30,
+                     "Quran content incomplete")
     }
 
     // MARK: Lookup
@@ -112,6 +118,18 @@ final class QuranContent {
         let list = reflections.daily
         let index = Self.dayIndex(date) % list.count
         return portion(from: list[index])
+    }
+
+    /// A Ramadan passage (fasting, the Quran's revelation, Laylat al-Qadr), rotating by day of Ramadan.
+    func ramadanPortion(day: Int) -> Portion {
+        let list = reflections.ramadan
+        return portion(from: list[max(0, day - 1) % list.count])
+    }
+
+    /// Juz (1–30) that contains `position`.
+    func juz(containing position: QuranPosition) -> Int {
+        let index = juzStarts.lastIndex { ($0.surah, $0.ayah) <= (position.surah, position.ayah) } ?? 0
+        return index + 1
     }
 
     /// Next portion of a read-through, never crossing into the next surah.
