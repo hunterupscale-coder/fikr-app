@@ -1,0 +1,57 @@
+import SwiftUI
+import FamilyControls
+
+struct SettingsView: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var store: StoreManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var isPickerPresented = false
+    @State private var isShowingPaywall = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Pausing") {
+                    Button("Choose apps to pause (\(model.pausedItemCount))") { isPickerPresented = true }
+                    Picker("Mode", selection: $model.mode) {
+                        ForEach(GateMode.allCases) { Text($0.title).tag($0) }
+                    }
+                    Text(model.mode.summary).font(.footnote).foregroundStyle(.secondary)
+                    if !model.isScreenTimeAuthorized {
+                        Button("Allow Screen Time access") {
+                            Task { _ = await model.requestScreenTimeAuthorization() }
+                        }
+                    }
+                }
+
+                Section("Tadabbur Plus") {
+                    if store.hasPlus {
+                        Label("Plus is active. Jazakallahu khairan.", systemImage: "checkmark.seal")
+                    } else {
+                        Button("See Plus") { isShowingPaywall = true }
+                    }
+                }
+
+                Section("Privacy") {
+                    Text("Your screen-time data stays on this phone — Apple doesn't share it with us. Reflections never leave your device. No ads, no trackers.")
+                        .font(.footnote)
+                }
+
+                Section("Content") {
+                    Text("Quran text: Tanzil Project (tanzil.net), CC BY 3.0. Translations are credited on each reading.")
+                        .font(.footnote)
+                }
+            }
+            .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .familyActivityPicker(isPresented: $isPickerPresented, selection: $model.selection)
+            .onChange(of: model.selection) { _ in model.activatePause() }
+            .onChange(of: model.mode) { _ in model.activatePause() }
+            .sheet(isPresented: $isShowingPaywall) {
+                PaywallView(context: .settings) { isShowingPaywall = false }
+            }
+        }
+    }
+}

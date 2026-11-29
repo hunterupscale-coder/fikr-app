@@ -1,0 +1,97 @@
+import SwiftUI
+
+struct HomeView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var isShowingSettings = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    todayCard
+                    stats
+                    pausing
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+            }
+            .background(Color.parchment.ignoresSafeArea())
+            .foregroundStyle(Color.ink)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { isShowingSettings = true } label: {
+                        Image(systemName: "gearshape").foregroundStyle(Color.ink)
+                    }
+                    .accessibilityLabel("Settings")
+                }
+            }
+            .sheet(isPresented: $isShowingSettings) { SettingsView() }
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("As-salamu alaykum").font(TFont.ui(14)).foregroundStyle(Color.inkSecondary)
+                Text("Today").font(TFont.serif(28, relativeTo: .largeTitle))
+            }
+            Spacer()
+            DawnMark(size: 44, showReflections: false)
+        }
+    }
+
+    private var todayCard: some View {
+        let portion = model.todayPortion
+        return VStack(alignment: .leading, spacing: 14) {
+            Eyebrow(text: "Today's ayah · \(portion.reference)", color: .gold)
+            Text(portion.ayat.first?.arabic ?? "")
+                .font(TFont.quran(24))
+                .lineSpacing(12)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            Text(model.isTodayCompleted ? "Reflected today. Read again anytime." : "About 2 minutes · Arabic, meaning and one question")
+                .font(TFont.ui(15)).foregroundStyle(Color.creamSecondary)
+            Button { model.isShowingReader = true } label: {
+                Text(model.isTodayCompleted ? "Read again" : "Read now")
+                    .font(TFont.ui(16, weight: .semibold))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(Color.ink)
+                    .background(Color.parchment, in: Capsule())
+            }
+        }
+        .foregroundStyle(Color.parchment)
+        .padding(24)
+        .background(Color.ink, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private var stats: some View {
+        HStack(spacing: 10) {
+            stat("\(model.currentStreak)", model.currentStreak == 1 ? "day with the Quran" : "days with the Quran")
+            stat("\(model.completedDays.count)", "reflections")
+            stat("\(model.pausedItemCount)", "apps paused")
+        }
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).font(TFont.serif(28, relativeTo: .title)).monospacedDigit()
+            Text(label).font(TFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.inkSecondary)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+    }
+
+    private var pausing: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Eyebrow(text: "Pausing · \(model.mode.title) mode")
+            Text(model.mode.summary).font(TFont.ui(15)).foregroundStyle(Color.inkSecondary)
+            if !model.isScreenTimeAuthorized {
+                Text("Screen Time access is off, so apps aren't being paused. Turn it on in Settings.")
+                    .font(TFont.ui(14)).foregroundStyle(Color.amberText)
+            }
+        }
+    }
+}

@@ -1,0 +1,120 @@
+# XcodeGen spec — run `xcodegen generate` inside ios/ to create Tadabbur.xcodeproj
+# Install: brew install xcodegen
+name: Tadabbur
+options:
+  bundleIdPrefix: com.tadabbur
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities)
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  Tadabbur:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tadabbur
+      - path: Shared
+    info:
+      path: Tadabbur/Info.plist
+      properties:
+        CFBundleDisplayName: Tadabbur
+        UILaunchScreen:
+          UIColorName: Parchment
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIAppFonts:
+          - AmiriQuran-Regular.ttf
+          - Newsreader-Variable.ttf
+          - Inter-Variable.ttf
+        CFBundleURLTypes:
+          - CFBundleURLName: com.tadabbur.app
+            CFBundleURLSchemes: [tadabbur]
+    entitlements:
+      path: Tadabbur/Tadabbur.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.tadabbur.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme: {}
+    dependencies:
+      - target: ShieldConfiguration
+      - target: ShieldAction
+      - target: DeviceActivityMonitor
+
+  ShieldConfiguration:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShieldConfiguration
+      - path: Shared
+    info:
+      path: ShieldConfiguration/Info.plist
+      properties:
+        CFBundleDisplayName: Tadabbur Shield
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    entitlements:
+      path: ShieldConfiguration/ShieldConfiguration.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.tadabbur.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app.ShieldConfiguration
+
+  ShieldAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShieldAction
+      - path: Shared
+    info:
+      path: ShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: Tadabbur Shield Action
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+    entitlements:
+      path: ShieldAction/ShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.tadabbur.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app.ShieldAction
+
+  DeviceActivityMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: DeviceActivityMonitor
+      - path: Shared
+    info:
+      path: DeviceActivityMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: Tadabbur Monitor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).DeviceActivityMonitorExtension
+    entitlements:
+      path: DeviceActivityMonitor/DeviceActivityMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.com.tadabbur.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tadabbur.app.DeviceActivityMonitor

@@ -14,3 +14,6 @@ captures/
 node_modules/
 .env
 .env.*
+
+# XcodeGen output (regenerate with `xcodegen generate`)
+ios/*.xcodeproj/

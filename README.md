@@ -9,9 +9,9 @@
 | [docs/02-RESEARCH-MUSLIM-MARKET.md](docs/02-RESEARCH-MUSLIM-MARKET.md) | 30+ Muslim competitors, expected reception, religious concerns, market size, Quran content licensing |
 | [docs/03-EXECUTION-PLAN.md](docs/03-EXECUTION-PLAN.md) | Positioning, MVP, architecture, pricing, timeline to Ramadan 2027, go-to-market, KPIs, risks |
 
-## Planned structure
+## Structure
 ```
-ios/        Swift + SwiftUI app with Screen Time extensions
+ios/        Swift + SwiftUI app with Screen Time extensions — see ios/README.md (in progress)
 android/    Kotlin + Jetpack Compose app
 backend/    Small Cloudflare Worker (Quran Foundation API token proxy)
 content/    Quran text (Tanzil) + licensed translations

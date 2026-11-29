@@ -1,0 +1,45 @@
+import ManagedSettings
+import ManagedSettingsUI
+import UIKit
+
+/// The pause screen iOS shows when the user opens a chosen app.
+/// Apple only allows an icon, a title, a subtitle, colours and two buttons here,
+/// all in the system font — so the full Arabic ayah is shown inside the app instead.
+final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
+
+    override func configuration(shielding application: Application) -> ShieldConfiguration {
+        makeConfiguration(appName: application.localizedDisplayName)
+    }
+
+    override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration {
+        makeConfiguration(appName: application.localizedDisplayName)
+    }
+
+    override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {
+        makeConfiguration(appName: webDomain.domain)
+    }
+
+    override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration {
+        makeConfiguration(appName: webDomain.domain)
+    }
+
+    private func makeConfiguration(appName: String?) -> ShieldConfiguration {
+        let store = SharedStore.shared
+        let name = appName ?? "This app"
+        let subtitle = "\(name) will still be there.\nToday: \(store.todayReference)"
+
+        let icon = UIImage(systemName: "sun.horizon.fill")?
+            .withTintColor(Brand.gold, renderingMode: .alwaysOriginal)
+
+        return ShieldConfiguration(
+            backgroundBlurStyle: .systemThickMaterialDark,
+            backgroundColor: Brand.midnight,
+            icon: icon,
+            title: ShieldConfiguration.Label(text: "Pause before you scroll.", color: Brand.cream),
+            subtitle: ShieldConfiguration.Label(text: subtitle, color: Brand.creamSecondary),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "Read today's ayah", color: Brand.midnight),
+            primaryButtonBackgroundColor: Brand.gold,
+            secondaryButtonLabel: ShieldConfiguration.Label(text: "Not now", color: Brand.cream)
+        )
+    }
+}
