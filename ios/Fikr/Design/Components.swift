@@ -124,42 +124,63 @@ struct ChoiceRow: View {
     private var selectedText: Color { surface == .day ? .parchment : .midnight }
 }
 
-/// Arabic + translation block, respecting RTL for the Arabic.
+/// Arabic + translation, one ayah per row.
 struct AyahBlock: View {
     let portion: Portion
     var surface: Surface = .day
     var arabicSize: CGFloat = 28
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if portion.showBismillah && portion.surahNumber != 9 {
-                Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
-                    .font(TFont.quran(18))
-                    .foregroundStyle(surface.secondary)
-                    .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 18) {
+            if portion.showBasmala {
+                BasmalaHeading(surface: surface)
             }
-
-            Text(arabicText)
-                .font(TFont.quran(arabicSize))
-                .lineSpacing(arabicSize * 0.6)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .accessibilityLabel(Text(arabicText))
-
-            Text(portion.ayat.map(\.translation).joined(separator: " "))
-                .font(TFont.serif(20))
-                .lineSpacing(5)
-
-            Text("Translation of meaning · \(portion.translator)")
+            ForEach(portion.ayat) { ayah in
+                AyahRow(ayah: ayah, surface: surface, arabicSize: arabicSize)
+            }
+            Text("Translation of meaning · \(QuranContent.translator)")
                 .font(TFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(surface.secondary)
         }
         .foregroundStyle(surface.text)
     }
+}
 
-    /// Each ayah followed by its end marker, e.g. ﴿٢٨﴾
-    private var arabicText: String {
-        portion.ayat.map { "\($0.arabic) ﴿\(Self.arabicDigits($0.number))﴾" }.joined(separator: " ")
+struct BasmalaHeading: View {
+    var surface: Surface = .day
+
+    var body: some View {
+        Text(QuranContent.basmala)
+            .font(TFont.quran(20))
+            .foregroundStyle(surface.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+    }
+}
+
+struct AyahRow: View {
+    let ayah: Ayah
+    var surface: Surface = .day
+    var arabicSize: CGFloat = 28
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(ayah.arabic) ﴿\(Self.arabicDigits(ayah.number))﴾")
+                .font(TFont.quran(arabicSize))
+                .lineSpacing(arabicSize * 0.6)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("\(ayah.number)")
+                    .font(TFont.ui(12, weight: .semibold, relativeTo: .caption))
+                    .foregroundStyle(surface.accent)
+                    .accessibilityLabel("Ayah \(ayah.number)")
+                Text(ayah.translation)
+                    .font(TFont.serif(19))
+                    .lineSpacing(5)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     static func arabicDigits(_ n: Int) -> String {

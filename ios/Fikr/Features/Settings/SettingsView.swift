@@ -24,6 +24,17 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Reading") {
+                    Picker("Each pause brings", selection: $model.readingPlan) {
+                        ForEach(ReadingPlan.allCases) { Text($0.title).tag($0) }
+                    }
+                    if model.readingPlan == .khatm {
+                        Stepper("\(model.ayatPerSession) ayat per pause", value: $model.ayatPerSession, in: 1...20)
+                        Text("Next: \(model.todayPortion.reference)").font(.footnote).foregroundStyle(.secondary)
+                        Button("Start the read-through again from Al-Fatiha") { model.khatmPosition = .start }
+                    }
+                }
+
                 Section("Fikr Plus") {
                     if store.hasPlus {
                         Label("Plus is active. Jazakallahu khairan.", systemImage: "checkmark.seal")
@@ -38,7 +49,10 @@ struct SettingsView: View {
                 }
 
                 Section("Content") {
-                    Text("Quran text: Tanzil Project (tanzil.net), CC BY 3.0. Translations are credited on each reading.")
+                    Text("Arabic: Tanzil Quran Text (Uthmani 1.0.2), © Tanzil Project, CC BY 3.0. Used verbatim.")
+                        .font(.footnote)
+                    Link("tanzil.net", destination: URL(string: "https://tanzil.net")!)
+                    Text("English: \(QuranContent.translator), The Meaning of the Glorious Koran (public domain).")
                         .font(.footnote)
                 }
             }

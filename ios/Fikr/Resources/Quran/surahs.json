@@ -1,0 +1,914 @@
+[
+ {
+  "number": 1,
+  "name": "Al-Faatiha",
+  "englishName": "The Opening",
+  "arabicName": "الْفَاتِحَةِ",
+  "ayahCount": 7,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 2,
+  "name": "Al-Baqara",
+  "englishName": "The Cow",
+  "arabicName": "البَقَرَةِ",
+  "ayahCount": 286,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 3,
+  "name": "Aal-i-Imraan",
+  "englishName": "The Family of Imraan",
+  "arabicName": "اٰلِ عِمْرٰنَ",
+  "ayahCount": 200,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 4,
+  "name": "An-Nisaa",
+  "englishName": "The Women",
+  "arabicName": "النِّسَآءِ",
+  "ayahCount": 176,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 5,
+  "name": "Al-Maaida",
+  "englishName": "The Table",
+  "arabicName": "المَآئِدَةِ",
+  "ayahCount": 120,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 6,
+  "name": "Al-An'aam",
+  "englishName": "The Cattle",
+  "arabicName": "الْاَنْعَامِ",
+  "ayahCount": 165,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 7,
+  "name": "Al-A'raaf",
+  "englishName": "The Heights",
+  "arabicName": "الْاَعْرَافِ",
+  "ayahCount": 206,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 8,
+  "name": "Al-Anfaal",
+  "englishName": "The Spoils of War",
+  "arabicName": "الْاَنْفَالِ",
+  "ayahCount": 75,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 9,
+  "name": "At-Tawba",
+  "englishName": "The Repentance",
+  "arabicName": "التَّوْبَةِ",
+  "ayahCount": 129,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 10,
+  "name": "Yunus",
+  "englishName": "Jonas",
+  "arabicName": "يُوْنُسَ",
+  "ayahCount": 109,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 11,
+  "name": "Hud",
+  "englishName": "Hud",
+  "arabicName": "هُوْدٍ",
+  "ayahCount": 123,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 12,
+  "name": "Yusuf",
+  "englishName": "Joseph",
+  "arabicName": "يُوسُفَ",
+  "ayahCount": 111,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 13,
+  "name": "Ar-Ra'd",
+  "englishName": "The Thunder",
+  "arabicName": "الرَّعْدِ",
+  "ayahCount": 43,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 14,
+  "name": "Ibrahim",
+  "englishName": "Abraham",
+  "arabicName": "اِبْرَاهِيْمَ",
+  "ayahCount": 52,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 15,
+  "name": "Al-Hijr",
+  "englishName": "The Rock",
+  "arabicName": "الْحِجْرِ",
+  "ayahCount": 99,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 16,
+  "name": "An-Nahl",
+  "englishName": "The Bee",
+  "arabicName": "النَّحْلِ",
+  "ayahCount": 128,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 17,
+  "name": "Al-Israa",
+  "englishName": "The Night Journey",
+  "arabicName": "الإِسۡرَاءِ",
+  "ayahCount": 111,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 18,
+  "name": "Al-Kahf",
+  "englishName": "The Cave",
+  "arabicName": "الْكَهْفِ",
+  "ayahCount": 110,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 19,
+  "name": "Maryam",
+  "englishName": "Mary",
+  "arabicName": "مَرْيَمَ",
+  "ayahCount": 98,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 20,
+  "name": "Taa-Haa",
+  "englishName": "Taa-Haa",
+  "arabicName": "طٰهٰ",
+  "ayahCount": 135,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 21,
+  "name": "Al-Anbiyaa",
+  "englishName": "The Prophets",
+  "arabicName": "الْاَنْۣبِيَآءِ",
+  "ayahCount": 112,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 22,
+  "name": "Al-Hajj",
+  "englishName": "The Pilgrimage",
+  "arabicName": "الْحَجِّ",
+  "ayahCount": 78,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 23,
+  "name": "Al-Muminoon",
+  "englishName": "The Believers",
+  "arabicName": "الْمُؤْمِنُوْنَ",
+  "ayahCount": 118,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 24,
+  "name": "An-Noor",
+  "englishName": "The Light",
+  "arabicName": "النُّوْرِ",
+  "ayahCount": 64,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 25,
+  "name": "Al-Furqaan",
+  "englishName": "The Criterion",
+  "arabicName": "الْفُرْقَانِ",
+  "ayahCount": 77,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 26,
+  "name": "Ash-Shu'araa",
+  "englishName": "The Poets",
+  "arabicName": "الشُّعَرَآءِ",
+  "ayahCount": 227,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 27,
+  "name": "An-Naml",
+  "englishName": "The Ant",
+  "arabicName": "النَّمْلِ",
+  "ayahCount": 93,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 28,
+  "name": "Al-Qasas",
+  "englishName": "The Stories",
+  "arabicName": "الْقَصَصِ",
+  "ayahCount": 88,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 29,
+  "name": "Al-Ankaboot",
+  "englishName": "The Spider",
+  "arabicName": "الْعَنْكَبُوْتِ",
+  "ayahCount": 69,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 30,
+  "name": "Ar-Room",
+  "englishName": "The Romans",
+  "arabicName": "الرُّوْمِ",
+  "ayahCount": 60,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 31,
+  "name": "Luqman",
+  "englishName": "Luqman",
+  "arabicName": "لُقْمَانَ",
+  "ayahCount": 34,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 32,
+  "name": "As-Sajda",
+  "englishName": "The Prostration",
+  "arabicName": "السَّجْدَةِ",
+  "ayahCount": 30,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 33,
+  "name": "Al-Ahzaab",
+  "englishName": "The Clans",
+  "arabicName": "الْاَحْزَابِ",
+  "ayahCount": 73,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 34,
+  "name": "Saba",
+  "englishName": "Sheba",
+  "arabicName": "سَبَاٍ",
+  "ayahCount": 54,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 35,
+  "name": "Faatir",
+  "englishName": "The Originator",
+  "arabicName": "فَاطِرٍ",
+  "ayahCount": 45,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 36,
+  "name": "Yaseen",
+  "englishName": "Yaseen",
+  "arabicName": "يٰسٓ",
+  "ayahCount": 83,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 37,
+  "name": "As-Saaffaat",
+  "englishName": "Those drawn up in Ranks",
+  "arabicName": "الصَّافَّاتِ",
+  "ayahCount": 182,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 38,
+  "name": "Saad",
+  "englishName": "The letter Saad",
+  "arabicName": "صٓ",
+  "ayahCount": 88,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 39,
+  "name": "Az-Zumar",
+  "englishName": "The Groups",
+  "arabicName": "الزُّمَرِ",
+  "ayahCount": 75,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 40,
+  "name": "Ghafir",
+  "englishName": "The Forgiver",
+  "arabicName": "الْمُؤْمِنِ",
+  "ayahCount": 85,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 41,
+  "name": "Fussilat",
+  "englishName": "Explained in detail",
+  "arabicName": "فُصِّلَتۡ",
+  "ayahCount": 54,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 42,
+  "name": "Ash-Shura",
+  "englishName": "Consultation",
+  "arabicName": "الشُّوْرٰي",
+  "ayahCount": 53,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 43,
+  "name": "Az-Zukhruf",
+  "englishName": "Ornaments of gold",
+  "arabicName": "الزُّخْرُفِ",
+  "ayahCount": 89,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 44,
+  "name": "Ad-Dukhaan",
+  "englishName": "The Smoke",
+  "arabicName": "الدُّخَانِ",
+  "ayahCount": 59,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 45,
+  "name": "Al-Jaathiya",
+  "englishName": "Crouching",
+  "arabicName": "الْجَاثِيَةِ",
+  "ayahCount": 37,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 46,
+  "name": "Al-Ahqaf",
+  "englishName": "The Dunes",
+  "arabicName": "الْاَحْقَافِ",
+  "ayahCount": 35,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 47,
+  "name": "Muhammad",
+  "englishName": "Muhammad",
+  "arabicName": "مُحَمَّدٍ",
+  "ayahCount": 38,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 48,
+  "name": "Al-Fath",
+  "englishName": "The Victory",
+  "arabicName": "الْفَتْحِ",
+  "ayahCount": 29,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 49,
+  "name": "Al-Hujuraat",
+  "englishName": "The Inner Apartments",
+  "arabicName": "الْحُجُراتِ",
+  "ayahCount": 18,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 50,
+  "name": "Qaaf",
+  "englishName": "The letter Qaaf",
+  "arabicName": "قٓ",
+  "ayahCount": 45,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 51,
+  "name": "Adh-Dhaariyat",
+  "englishName": "The Winnowing Winds",
+  "arabicName": "الذَّارِياتِ",
+  "ayahCount": 60,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 52,
+  "name": "At-Tur",
+  "englishName": "The Mount",
+  "arabicName": "الطُّوْرِ",
+  "ayahCount": 49,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 53,
+  "name": "An-Najm",
+  "englishName": "The Star",
+  "arabicName": "النَّجْمِ",
+  "ayahCount": 62,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 54,
+  "name": "Al-Qamar",
+  "englishName": "The Moon",
+  "arabicName": "الْقَمَرِ",
+  "ayahCount": 55,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 55,
+  "name": "Ar-Rahmaan",
+  "englishName": "The Beneficent",
+  "arabicName": "الرَّحْمٰنِ",
+  "ayahCount": 78,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 56,
+  "name": "Al-Waaqia",
+  "englishName": "The Inevitable",
+  "arabicName": "الْوَاقِعَةِ",
+  "ayahCount": 96,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 57,
+  "name": "Al-Hadid",
+  "englishName": "The Iron",
+  "arabicName": "الْحَدِيْدِ",
+  "ayahCount": 29,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 58,
+  "name": "Al-Mujaadila",
+  "englishName": "The Pleading Woman",
+  "arabicName": "الْمُجَادَلَةِ",
+  "ayahCount": 22,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 59,
+  "name": "Al-Hashr",
+  "englishName": "The Exile",
+  "arabicName": "الْحَشْرِ",
+  "ayahCount": 24,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 60,
+  "name": "Al-Mumtahana",
+  "englishName": "She that is to be examined",
+  "arabicName": "الْمُمْتَحِنَةِ",
+  "ayahCount": 13,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 61,
+  "name": "As-Saff",
+  "englishName": "The Ranks",
+  "arabicName": "الصَّفِّ",
+  "ayahCount": 14,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 62,
+  "name": "Al-Jumu'a",
+  "englishName": "Friday",
+  "arabicName": "الْجُمُعَةِ",
+  "ayahCount": 11,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 63,
+  "name": "Al-Munaafiqoon",
+  "englishName": "The Hypocrites",
+  "arabicName": "الْمُنَافِقُوْنَ",
+  "ayahCount": 11,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 64,
+  "name": "At-Taghaabun",
+  "englishName": "Mutual Disillusion",
+  "arabicName": "التَّغَابُنِ",
+  "ayahCount": 18,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 65,
+  "name": "At-Talaaq",
+  "englishName": "Divorce",
+  "arabicName": "الطَّلَاقِ",
+  "ayahCount": 12,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 66,
+  "name": "At-Tahrim",
+  "englishName": "The Prohibition",
+  "arabicName": "التَّحْرِيْمِ",
+  "ayahCount": 12,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 67,
+  "name": "Al-Mulk",
+  "englishName": "The Sovereignty",
+  "arabicName": "الْمُلْكِ",
+  "ayahCount": 30,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 68,
+  "name": "Al-Qalam",
+  "englishName": "The Pen",
+  "arabicName": "الْقَلَمِ",
+  "ayahCount": 52,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 69,
+  "name": "Al-Haaqqa",
+  "englishName": "The Reality",
+  "arabicName": "الْحَآقَّةِ",
+  "ayahCount": 52,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 70,
+  "name": "Al-Ma'aarij",
+  "englishName": "The Ascending Stairways",
+  "arabicName": "الْمَعَارِجِ",
+  "ayahCount": 44,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 71,
+  "name": "Nooh",
+  "englishName": "Noah",
+  "arabicName": "نُوْحٍ",
+  "ayahCount": 28,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 72,
+  "name": "Al-Jinn",
+  "englishName": "The Jinn",
+  "arabicName": "الْجِنِّ",
+  "ayahCount": 28,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 73,
+  "name": "Al-Muzzammil",
+  "englishName": "The Enshrouded One",
+  "arabicName": "الْمُزَّمِّلِ",
+  "ayahCount": 20,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 74,
+  "name": "Al-Muddaththir",
+  "englishName": "The Cloaked One",
+  "arabicName": "الْمُدَّثِّرِ",
+  "ayahCount": 56,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 75,
+  "name": "Al-Qiyaama",
+  "englishName": "The Resurrection",
+  "arabicName": "الْقِيَامَةِ",
+  "ayahCount": 40,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 76,
+  "name": "Al-Insaan",
+  "englishName": "Man",
+  "arabicName": "الدَّهْرِ",
+  "ayahCount": 31,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 77,
+  "name": "Al-Mursalaat",
+  "englishName": "The Emissaries",
+  "arabicName": "الْمُرْسَلَاتِ",
+  "ayahCount": 50,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 78,
+  "name": "An-Naba",
+  "englishName": "The Announcement",
+  "arabicName": "النَّبَاِ",
+  "ayahCount": 40,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 79,
+  "name": "An-Naazi'aat",
+  "englishName": "Those who drag forth",
+  "arabicName": "النَّازِعَاتِ",
+  "ayahCount": 46,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 80,
+  "name": "Abasa",
+  "englishName": "He frowned",
+  "arabicName": "عَبَسَ",
+  "ayahCount": 42,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 81,
+  "name": "At-Takwir",
+  "englishName": "The Overthrowing",
+  "arabicName": "التَّكْوِيْرِ",
+  "ayahCount": 29,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 82,
+  "name": "Al-Infitaar",
+  "englishName": "The Cleaving",
+  "arabicName": "الْاِنْفِطَارِ",
+  "ayahCount": 19,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 83,
+  "name": "Al-Mutaffifin",
+  "englishName": "Defrauding",
+  "arabicName": "المُطَفِّفِيْنَ",
+  "ayahCount": 36,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 84,
+  "name": "Al-Inshiqaaq",
+  "englishName": "The Splitting Open",
+  "arabicName": "الاِنْشِقَاقِ",
+  "ayahCount": 25,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 85,
+  "name": "Al-Burooj",
+  "englishName": "The Constellations",
+  "arabicName": "الْبُرُوْجِ",
+  "ayahCount": 22,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 86,
+  "name": "At-Taariq",
+  "englishName": "The Morning Star",
+  "arabicName": "الطَّارِقِ",
+  "ayahCount": 17,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 87,
+  "name": "Al-A'laa",
+  "englishName": "The Most High",
+  "arabicName": "الْاَعْلٰي",
+  "ayahCount": 19,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 88,
+  "name": "Al-Ghaashiya",
+  "englishName": "The Overwhelming",
+  "arabicName": "الْغَاشِيَةِ",
+  "ayahCount": 26,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 89,
+  "name": "Al-Fajr",
+  "englishName": "The Dawn",
+  "arabicName": "الْفَجْرِ",
+  "ayahCount": 30,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 90,
+  "name": "Al-Balad",
+  "englishName": "The City",
+  "arabicName": "الْبَلَدِ",
+  "ayahCount": 20,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 91,
+  "name": "Ash-Shams",
+  "englishName": "The Sun",
+  "arabicName": "الشَّمْسِ",
+  "ayahCount": 15,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 92,
+  "name": "Al-Lail",
+  "englishName": "The Night",
+  "arabicName": "الَّيْلِ",
+  "ayahCount": 21,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 93,
+  "name": "Ad-Dhuhaa",
+  "englishName": "The Morning Hours",
+  "arabicName": "الضُّحٰي",
+  "ayahCount": 11,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 94,
+  "name": "Ash-Sharh",
+  "englishName": "The Consolation",
+  "arabicName": "الشَّرْحِ",
+  "ayahCount": 8,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 95,
+  "name": "At-Tin",
+  "englishName": "The Fig",
+  "arabicName": "التِّيْنِ",
+  "ayahCount": 8,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 96,
+  "name": "Al-Alaq",
+  "englishName": "The Clot",
+  "arabicName": "الْعَلَقِ",
+  "ayahCount": 19,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 97,
+  "name": "Al-Qadr",
+  "englishName": "The Power, Fate",
+  "arabicName": "الْقَدْرِ",
+  "ayahCount": 5,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 98,
+  "name": "Al-Bayyina",
+  "englishName": "The Evidence",
+  "arabicName": "الْبَيِّنَةِ",
+  "ayahCount": 8,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 99,
+  "name": "Az-Zalzala",
+  "englishName": "The Earthquake",
+  "arabicName": "الزِّلْزَالِ",
+  "ayahCount": 8,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 100,
+  "name": "Al-Aadiyaat",
+  "englishName": "The Chargers",
+  "arabicName": "العٰدِيٰتِ",
+  "ayahCount": 11,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 101,
+  "name": "Al-Qaari'a",
+  "englishName": "The Calamity",
+  "arabicName": "الْقَارِعَةِ",
+  "ayahCount": 11,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 102,
+  "name": "At-Takaathur",
+  "englishName": "Competition",
+  "arabicName": "التَّكَاثُرِ",
+  "ayahCount": 8,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 103,
+  "name": "Al-Asr",
+  "englishName": "The Declining Day, Epoch",
+  "arabicName": "الْعَصْرِ",
+  "ayahCount": 3,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 104,
+  "name": "Al-Humaza",
+  "englishName": "The Traducer",
+  "arabicName": "الْهُمَزَةِ",
+  "ayahCount": 9,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 105,
+  "name": "Al-Fil",
+  "englishName": "The Elephant",
+  "arabicName": "الْفِيْلِ",
+  "ayahCount": 5,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 106,
+  "name": "Quraish",
+  "englishName": "Quraysh",
+  "arabicName": "قُرَيْشٍ",
+  "ayahCount": 4,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 107,
+  "name": "Al-Maa'un",
+  "englishName": "Almsgiving",
+  "arabicName": "الْمَاعُوْنِ",
+  "ayahCount": 7,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 108,
+  "name": "Al-Kawthar",
+  "englishName": "Abundance",
+  "arabicName": "الْكَوْثَرِ",
+  "ayahCount": 3,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 109,
+  "name": "Al-Kaafiroon",
+  "englishName": "The Disbelievers",
+  "arabicName": "الْكَافِرُوْنَ",
+  "ayahCount": 6,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 110,
+  "name": "An-Nasr",
+  "englishName": "Divine Support",
+  "arabicName": "النَّصْرِ",
+  "ayahCount": 3,
+  "revelation": "Madinah"
+ },
+ {
+  "number": 111,
+  "name": "Al-Masad",
+  "englishName": "The Palm Fibre",
+  "arabicName": "المَسَدِ",
+  "ayahCount": 5,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 112,
+  "name": "Al-Ikhlaas",
+  "englishName": "Sincerity",
+  "arabicName": "الْاِخْلَاصِ",
+  "ayahCount": 4,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 113,
+  "name": "Al-Falaq",
+  "englishName": "The Dawn",
+  "arabicName": "الْفَلَقِ",
+  "ayahCount": 5,
+  "revelation": "Makkah"
+ },
+ {
+  "number": 114,
+  "name": "An-Naas",
+  "englishName": "Mankind",
+  "arabicName": "النَّاسِ",
+  "ayahCount": 6,
+  "revelation": "Makkah"
+ }
+]

@@ -29,6 +29,20 @@ final class AppModel: ObservableObject {
         didSet { shared.selection = selection }
     }
     @Published var completedDays: Set<String>
+    @Published var readingPlan: ReadingPlan {
+        didSet { local.set(readingPlan.rawValue, forKey: "readingPlan"); refreshTodayReference() }
+    }
+    /// Ayat per reading in the read-through plan.
+    @Published var ayatPerSession: Int {
+        didSet { local.set(ayatPerSession, forKey: "ayatPerSession"); refreshTodayReference() }
+    }
+    /// Where the read-through continues next.
+    @Published var khatmPosition: QuranPosition {
+        didSet {
+            if let data = try? JSONEncoder().encode(khatmPosition) { local.set(data, forKey: "khatmPosition") }
+            refreshTodayReference()
+        }
+    }
     @Published var isShowingReader = false
     @Published var authorizationError: String?
 
@@ -40,13 +54,31 @@ final class AppModel: ObservableObject {
         dailyHours = hours == 0 ? 4 : hours
         mode = SharedStore.shared.mode
         selection = SharedStore.shared.selection
+        readingPlan = ReadingPlan(rawValue: local.string(forKey: "readingPlan") ?? "") ?? .daily
+        let perSession = local.integer(forKey: "ayatPerSession")
+        ayatPerSession = perSession == 0 ? 5 : perSession
+        if let data = local.data(forKey: "khatmPosition"),
+           let position = try? JSONDecoder().decode(QuranPosition.self, from: data) {
+            khatmPosition = position
+        } else {
+            khatmPosition = .start
+        }
         completedDays = SharedStore.shared.completedDays
         refreshTodayReference()
     }
 
     // MARK: Content
 
-    var todayPortion: Portion { QuranContent.shared.portion() }
+    /// What the next pause asks the user to read.
+    var todayPortion: Portion {
+        switch readingPlan {
+        case .daily: return QuranContent.shared.dailyPortion()
+        case .khatm: return QuranContent.shared.khatmPortion(at: khatmPosition, size: ayatPerSession)
+        }
+    }
+
+    /// Share of the Quran read so far in the read-through plan (0–1).
+    var khatmProgress: Double { QuranContent.shared.progress(of: khatmPosition) }
 
     func refreshTodayReference() {
         shared.todayReference = todayPortion.reference
@@ -124,6 +156,9 @@ final class AppModel: ObservableObject {
     }
 
     func finishReading(_ choice: AfterReading) {
+        if readingPlan == .khatm {
+            khatmPosition = QuranContent.shared.position(after: todayPortion)
+        }
         shared.markTodayCompleted()
         completedDays = shared.completedDays
 
@@ -165,4 +200,21 @@ enum PendingRoute {
 
 extension Notification.Name {
     static let fikrOpenReader = Notification.Name("fikrOpenReader")
+}
+
+/// How the user moves through the Quran.
+enum ReadingPlan: String, CaseIterable, Identifiable {
+    /// A curated ayah with a reflection, the same for everyone each day.
+    case daily
+    /// Continue through the whole Quran in order, a few ayat at a time.
+    case khatm
+
+    var id: String { rawValue }
+    var title: String { self == .daily ? "Ayah of the day" : "Read the whole Quran" }
+    var summary: String {
+        switch self {
+        case .daily: return "A short, hand-picked passage with one reflection question. Gentle and quick."
+        case .khatm: return "Continue through the Quran in order, a few ayat at every pause, until you complete a khatm."
+        }
+    }
 }

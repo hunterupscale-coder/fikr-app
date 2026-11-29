@@ -4,7 +4,7 @@ import FamilyControls
 /// Onboarding, mirroring the approved prototype. Every answer becomes a setting.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, intention, hardestApp, estimate, mirror, mode, privacy, permission, chooseApps, firstReflection, paywall
+        case welcome, intention, hardestApp, estimate, mirror, mode, plan, privacy, permission, chooseApps, firstReflection, paywall
     }
 
     @EnvironmentObject private var model: AppModel
@@ -26,6 +26,7 @@ struct OnboardingFlow: View {
                 case .estimate: estimate
                 case .mirror: mirror
                 case .mode: modeStep
+                case .plan: planStep
                 case .privacy: privacy
                 case .permission: permission
                 case .chooseApps: chooseApps
@@ -220,6 +221,20 @@ struct OnboardingFlow: View {
                     }
                 }
                 Text("Hard day? You can always change this. No guilt.")
+                    .font(TFont.ui(14)).foregroundStyle(Color.inkSecondary).padding(.top, 6)
+            }
+        }
+    }
+
+    private var planStep: some View {
+        page(eyebrow: "Your reading", title: "What should each pause bring?") {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(ReadingPlan.allCases) { plan in
+                    ChoiceRow(title: plan.title, subtitle: plan.summary, isSelected: model.readingPlan == plan) {
+                        model.readingPlan = plan
+                    }
+                }
+                Text("The whole Quran is always free to read in the app, whichever you choose.")
                     .font(TFont.ui(14)).foregroundStyle(Color.inkSecondary).padding(.top, 6)
             }
         }

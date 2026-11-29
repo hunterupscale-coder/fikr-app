@@ -11,6 +11,8 @@ struct HomeView: View {
                     header
                     todayCard
                     stats
+                    if model.readingPlan == .khatm { khatmProgress }
+                    quranLink
                     pausing
                 }
                 .padding(.horizontal, 24)
@@ -47,10 +49,11 @@ struct HomeView: View {
             Eyebrow(text: "Today's ayah · \(portion.reference)", color: .gold)
             Text(portion.ayat.first?.arabic ?? "")
                 .font(TFont.quran(24))
+                .lineLimit(3)
                 .lineSpacing(12)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-            Text(model.isTodayCompleted ? "Reflected today. Read again anytime." : "About 2 minutes · Arabic, meaning and one question")
+            Text(cardSubtitle)
                 .font(TFont.ui(15)).foregroundStyle(Color.creamSecondary)
             Button { model.isShowingReader = true } label: {
                 Text(model.isTodayCompleted ? "Read again" : "Read now")
@@ -63,6 +66,43 @@ struct HomeView: View {
         .foregroundStyle(Color.parchment)
         .padding(24)
         .background(Color.ink, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private var cardSubtitle: String {
+        switch model.readingPlan {
+        case .daily:
+            return model.isTodayCompleted ? "Reflected today. Read again anytime." : "About 2 minutes · Arabic, meaning and one question"
+        case .khatm:
+            return "Next in your read-through · \(model.todayPortion.ayat.count) ayat"
+        }
+    }
+
+    private var khatmProgress: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Eyebrow(text: "Your khatm")
+            ProgressView(value: model.khatmProgress).tint(Color.amber)
+            Text("\(Int((model.khatmProgress * 100).rounded(.down)))% of the Quran · continuing at \(model.todayPortion.reference)")
+                .font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
+        }
+    }
+
+    private var quranLink: some View {
+        NavigationLink {
+            SurahListView()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Read the Quran").font(TFont.ui(16, weight: .semibold))
+                    Text("All 114 surahs · always free").font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(Color.inkSecondary)
+            }
+            .padding(18)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+        }
+        .buttonStyle(.plain)
     }
 
     private var stats: some View {
