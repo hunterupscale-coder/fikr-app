@@ -44,6 +44,16 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var isShowingReader = false
+    @Published var prayerSettings: PrayerSettings {
+        didSet {
+            shared.prayerSettings = prayerSettings
+            PrayerScheduler.reschedule(settings: prayerSettings)
+            refreshActivePrayer()
+        }
+    }
+    /// The prayer whose pause is active now (mirrors the shared store, which the extension updates).
+    @Published private(set) var activePrayer: Salah?
+    private let locationProvider = LocationProvider()
     @Published var authorizationError: String?
 
     init() {
@@ -54,6 +64,8 @@ final class AppModel: ObservableObject {
         dailyHours = hours == 0 ? 4 : hours
         mode = SharedStore.shared.mode
         selection = SharedStore.shared.selection
+        prayerSettings = SharedStore.shared.prayerSettings
+        activePrayer = SharedStore.shared.activePrayer
         readingPlan = ReadingPlan(rawValue: local.string(forKey: "readingPlan") ?? "") ?? .daily
         let perSession = local.integer(forKey: "ayatPerSession")
         ayatPerSession = perSession == 0 ? 5 : perSession
@@ -176,6 +188,37 @@ final class AppModel: ObservableObject {
     }
 
     var unlockMinutes: Int { shared.unlockMinutes }
+
+    // MARK: Prayer times
+
+    var todaysPrayers: [PrayerTime] { PrayerCalculator.times(on: Date(), settings: prayerSettings) }
+    var nextPrayer: PrayerTime? { PrayerCalculator.next(settings: prayerSettings) }
+
+    /// Asks for location once and stores it (rounded) for prayer-time calculation.
+    @discardableResult
+    func updatePrayerLocation() async -> Bool {
+        guard let coordinate = await locationProvider.requestCoordinate() else { return false }
+        prayerSettings.latitude = coordinate.latitude
+        prayerSettings.longitude = coordinate.longitude
+        return true
+    }
+
+    /// Honour system: ends the current prayer pause.
+    func markPrayed() {
+        if let salah = shared.activePrayer { shared.markPrayed(salah) }
+        ShieldController.restoreNormalState()
+        refreshActivePrayer()
+    }
+
+    func refreshActivePrayer() {
+        activePrayer = shared.activePrayer
+    }
+
+    /// Prayer times drift a little each day; reschedule whenever the app becomes active.
+    func refreshPrayerSchedule() {
+        PrayerScheduler.reschedule(settings: prayerSettings)
+        refreshActivePrayer()
+    }
 
     // MARK: Deep links
 

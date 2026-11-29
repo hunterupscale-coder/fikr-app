@@ -24,6 +24,14 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Prayer times") {
+                    NavigationLink {
+                        PrayerSettingsView()
+                    } label: {
+                        LabeledContent("Pause at prayer times", value: model.prayerSettings.isEnabled ? "On" : "Off")
+                    }
+                }
+
                 Section("Reading") {
                     Picker("Each pause brings", selection: $model.readingPlan) {
                         ForEach(ReadingPlan.allCases) { Text($0.title).tag($0) }

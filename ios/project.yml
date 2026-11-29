@@ -7,6 +7,11 @@ options:
     iOS: "16.0"
   createIntermediateGroups: true
 
+packages:
+  Adhan:
+    url: https://github.com/batoulapps/adhan-swift
+    exactVersion: 1.5.0
+
 settings:
   base:
     SWIFT_VERSION: "5.9"
@@ -24,6 +29,7 @@ targets:
     sources:
       - path: Fikr
       - path: Shared
+      - path: PrayerTimes
     info:
       path: Fikr/Info.plist
       properties:
@@ -31,6 +37,7 @@ targets:
         UILaunchScreen:
           UIColorName: Parchment
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocationWhenInUseUsageDescription: Fikr uses your approximate location once to calculate prayer times on your phone. It is never sent anywhere.
         UIAppFonts:
           - AmiriQuran-Regular.ttf
           - Newsreader-Variable.ttf
@@ -49,6 +56,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme: {}
     dependencies:
+      - package: Adhan
       - target: ShieldConfiguration
       - target: ShieldAction
       - target: DeviceActivityMonitor
@@ -103,6 +111,9 @@ targets:
     sources:
       - path: DeviceActivityMonitor
       - path: Shared
+      - path: PrayerTimes
+    dependencies:
+      - package: Adhan
     info:
       path: DeviceActivityMonitor/Info.plist
       properties:

@@ -10,6 +10,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header
                     todayCard
+                    PrayerCard()
                     stats
                     if model.readingPlan == .khatm { khatmProgress }
                     quranLink

@@ -37,6 +37,19 @@ enum ShieldController {
     static func removeShields() {
         store.clearAllSettings()
     }
+
+    /// The pause state outside special windows: paused during a prayer time; in Firm mode open
+    /// once today's reading is done; otherwise paused.
+    static func restoreNormalState() {
+        let shared = SharedStore.shared
+        if shared.activePrayer != nil {
+            applyShields()
+        } else if shared.mode == .firm && shared.isTodayCompleted {
+            removeShields()
+        } else {
+            applyShields()
+        }
+    }
 }
 
 /// Schedules Screen Time monitoring so the pause comes back on its own, even if the app is closed.

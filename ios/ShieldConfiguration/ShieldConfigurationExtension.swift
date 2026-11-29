@@ -26,6 +26,20 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     private func makeConfiguration(appName: String?) -> ShieldConfiguration {
         let store = SharedStore.shared
         let name = appName ?? "This app"
+
+        if let salah = store.activePrayer {
+            return ShieldConfiguration(
+                backgroundBlurStyle: .systemThickMaterialDark,
+                backgroundColor: Brand.midnight,
+                icon: UIImage(systemName: "sun.horizon.fill")?.withTintColor(Brand.gold, renderingMode: .alwaysOriginal),
+                title: ShieldConfiguration.Label(text: "It's time for \(salah.title).", color: Brand.cream),
+                subtitle: ShieldConfiguration.Label(text: "\(name) will still be there after your salah.", color: Brand.creamSecondary),
+                primaryButtonLabel: ShieldConfiguration.Label(text: "I've prayed", color: Brand.midnight),
+                primaryButtonBackgroundColor: Brand.gold,
+                secondaryButtonLabel: ShieldConfiguration.Label(text: "Not now", color: Brand.cream)
+            )
+        }
+
         let subtitle = "\(name) will still be there.\nToday: \(store.todayReference)"
 
         let icon = UIImage(systemName: "sun.horizon.fill")?

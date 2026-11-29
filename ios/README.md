@@ -1,6 +1,6 @@
 # Fikr — iOS app
 
-SwiftUI app + three Screen Time extensions. iOS 16+.
+SwiftUI app + three Screen Time extensions. iOS 16+. Requires Xcode 16+ (the Adhan package uses Swift tools 6.0).
 
 ```
 ios/
@@ -19,7 +19,9 @@ ios/
   ShieldConfiguration/        The pause screen shown over a chosen app
   ShieldAction/               Handles the pause screen's two buttons
   DeviceActivityMonitor/      Re-applies the pause each day and after a Gentle-mode window
+  PrayerTimes/                Prayer-time calculation (Adhan, MIT) + scheduling; app + monitor only
   scripts/make_icon.py        Regenerates the app icon from the brand mark
+  scripts/build_quran_content.py  Rebuilds the bundled Quran files (see Fikr/Resources/Quran/SOURCES.md)
 ```
 
 ## How the pause works
@@ -31,6 +33,12 @@ ios/
 6. After reflecting:
    - **Gentle**: apps open for 15 minutes (`DeviceActivitySchedule`), then **DeviceActivityMonitor** re-applies the pause.
    - **Firm**: apps open for the rest of the day; the daily schedule re-applies the pause at midnight.
+
+## Prayer-time pauses
+- Settings › Prayer times: location (one-off, rounded to ~1 km, stays on device), calculation method, Hanafi Asr, pause length (15–45 min), which prayers.
+- Times are calculated on the phone with [Adhan](https://github.com/batoulapps/adhan-swift) (MIT). Each enabled prayer gets a repeating `DeviceActivitySchedule`; because times drift daily, the monitor extension reschedules at midnight and the app on every launch.
+- During a prayer window the shield reads "It's time for Dhuhr" with **I've prayed** (honour system) / Not now. "I've prayed" is remembered for the day so the pause doesn't restart.
+- Uses 5 of the 20 DeviceActivity schedules iOS allows per app (plus daily + unlock window).
 
 ## Run it on a Mac
 Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a real iPhone (Screen Time shields don't work in the Simulator).
@@ -59,4 +67,4 @@ Requirements: a Mac with Xcode 15 or later, an Apple Developer account, and a re
 - [ ] Privacy policy + terms URLs.
 
 ## Not built yet (next iterations)
-Salah-time pauses, Ramadan mode, recitation audio (Quran Foundation API via a small token proxy), tafsir, widgets, more languages, Arabic UI (RTL), local `.storekit` file for testing purchases, unit/UI tests.
+Ramadan mode, recitation audio (Quran Foundation API via a small token proxy), tafsir, widgets, more languages, Arabic UI (RTL), local `.storekit` file for testing purchases, unit/UI tests.
