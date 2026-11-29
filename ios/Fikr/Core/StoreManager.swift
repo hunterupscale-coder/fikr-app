@@ -12,7 +12,8 @@ struct PlusPlan: Identifiable, Equatable {
 ///
 /// RevenueCat setup (see ios/README.md › Purchases):
 /// - Entitlement `plus`, current offering with packages for the three product IDs below.
-/// - Public Apple SDK key (starts with `appl_`) in the `REVENUECAT_API_KEY` build setting.
+/// - Public SDK key in the `REVENUECAT_API_KEY` build setting: the Test Store key (`test_…`) for
+///   Debug builds, the Apple key (`appl_…`) for Release. Never ship a `test_` key.
 /// Without a key the app falls back to StoreKit 2 directly, so development keeps working.
 @MainActor
 final class StoreManager: ObservableObject {
@@ -36,7 +37,7 @@ final class StoreManager: ObservableObject {
     init() {
         let key = (Bundle.main.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        usesRevenueCat = key.hasPrefix("appl_")
+        usesRevenueCat = key.hasPrefix("appl_") || key.hasPrefix("test_")
 
         if usesRevenueCat {
             Purchases.logLevel = .warn
@@ -68,10 +69,15 @@ final class StoreManager: ObservableObject {
             do {
                 let offerings = try await Purchases.shared.offerings()
                 let available = offerings.current?.availablePackages ?? []
-                var byProduct: [String: Package] = [:]
-                for package in available { byProduct[package.storeProduct.productIdentifier] = package }
-                packages = byProduct
-                plans = byProduct.mapValues { PlusPlan(id: $0.storeProduct.productIdentifier, displayPrice: $0.localizedPriceString) }
+                // Match by package type, so Test Store products with other IDs still map to our plans.
+                var byPlan: [String: Package] = [:]
+                for package in available {
+                    if let id = Self.planID(for: package) { byPlan[id] = package }
+                }
+                packages = byPlan
+                var loaded: [String: PlusPlan] = [:]
+                for (id, package) in byPlan { loaded[id] = PlusPlan(id: id, displayPrice: package.localizedPriceString) }
+                plans = loaded
                 if available.isEmpty { lastError = "Plans aren't available right now." }
                 apply(try await Purchases.shared.customerInfo())
             } catch {
@@ -134,6 +140,17 @@ final class StoreManager: ObservableObject {
             await refreshStoreKitEntitlements()
         }
         if !hasPlus && lastError == nil { lastError = "No previous Plus purchase found on this Apple ID." }
+    }
+
+    private static func planID(for package: Package) -> String? {
+        switch package.packageType {
+        case .annual: return ProductID.yearly
+        case .monthly: return ProductID.monthly
+        case .lifetime: return ProductID.lifetime
+        default:
+            let id = package.storeProduct.productIdentifier
+            return ProductID.all.contains(id) ? id : nil
+        }
     }
 
     // MARK: Entitlements

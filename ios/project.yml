@@ -23,10 +23,15 @@ settings:
     # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities)
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
-    # RevenueCat public Apple SDK key (starts with appl_). Public by design; safe to commit.
-    # Leave empty to fall back to StoreKit 2 directly.
+    # RevenueCat public SDK keys (public by design; safe to commit). Empty = plain StoreKit 2.
+    # Release must use the Apple key (appl_...) — never ship the Test Store key (test_...).
     REVENUECAT_API_KEY: ""
     TARGETED_DEVICE_FAMILY: "1"
+  configs:
+    Debug:
+      REVENUECAT_API_KEY: test_LjSPAXMInlokMnoguTvrMlbjbrS
+    Release:
+      REVENUECAT_API_KEY: ""
 
 targets:
   Fikr:

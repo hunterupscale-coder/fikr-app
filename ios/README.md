@@ -54,7 +54,7 @@ Setup:
 2. App Store Connect › Users and Access › Integrations › **In-App Purchase** key: generate, download the `.p8` (once only).
 3. RevenueCat dashboard: new project "Fikr" › add App Store app with bundle ID `com.fikrapp.app` › upload the In-App Purchase key (`.p8`, Key ID, Issuer ID) › paste the App-Specific Shared Secret if asked.
 4. RevenueCat › Products: import the three products. › Entitlements: create **`plus`** and attach all three. › Offerings: make the **default** (current) offering with Annual, Monthly and Lifetime packages.
-5. RevenueCat › API keys: copy the **public Apple SDK key** (`appl_…`) into `REVENUECAT_API_KEY` in `project.yml`, then `xcodegen generate`. (The public SDK key is designed to ship inside apps. Never put the secret `sk_…` key in the app.)
+5. RevenueCat › API keys: copy the **public Apple SDK key** (`appl_…`) into the **Release** `REVENUECAT_API_KEY` in `project.yml`, then `xcodegen generate`. Debug builds use the RevenueCat **Test Store** key (`test_…`) so purchases can be tested without App Store products; plans are matched by package type (Annual / Monthly / Lifetime). (The public SDK key is designed to ship inside apps. Never put the secret `sk_…` key in the app.)
 6. Test with a Sandbox tester (App Store Connect › Users and Access › Sandbox) on a real device.
 
 Privacy label: with RevenueCat, declare **Purchases → Purchase History** and **Identifiers → User ID** (RevenueCat's anonymous app user ID), both *not linked for tracking*. "Data Not Collected" no longer applies.
