@@ -65,6 +65,14 @@ final class AppModel: ObservableObject {
     @Published var ramadanAyatPerSession: Int {
         didSet { local.set(ramadanAyatPerSession, forKey: "ramadanAyatPerSession"); refreshTodayReference() }
     }
+    /// The random ayah-with-context waiting for the next pause, and the ones shown recently.
+    @Published private(set) var currentInsightID: String {
+        didSet { local.set(currentInsightID, forKey: "currentInsightID"); refreshTodayReference() }
+    }
+    private var recentInsightIDs: [String] {
+        get { local.stringArray(forKey: "recentInsightIDs") ?? [] }
+        set { local.set(Array(newValue.suffix(15)), forKey: "recentInsightIDs") }
+    }
     @Published private(set) var khatmsCompleted: Int {
         didSet { local.set(khatmsCompleted, forKey: "khatmsCompleted") }
     }
@@ -88,6 +96,8 @@ final class AppModel: ObservableObject {
         let ramadanPerSession = local.integer(forKey: "ramadanAyatPerSession")
         ramadanAyatPerSession = ramadanPerSession == 0 ? 10 : ramadanPerSession
         khatmsCompleted = local.integer(forKey: "khatmsCompleted")
+        currentInsightID = local.string(forKey: "currentInsightID")
+            ?? QuranContent.shared.randomInsightID(excluding: []) ?? ""
         activePrayer = SharedStore.shared.activePrayer
         readingPlan = ReadingPlan(rawValue: local.string(forKey: "readingPlan") ?? "") ?? .daily
         let perSession = local.integer(forKey: "ayatPerSession")
@@ -113,7 +123,8 @@ final class AppModel: ObservableObject {
             return QuranContent.shared.ramadanPortion(day: ramadanStatus.day ?? 1)
         }
         switch readingPlan {
-        case .daily: return QuranContent.shared.dailyPortion()
+        case .daily:
+            return QuranContent.shared.insightPortion(id: currentInsightID) ?? QuranContent.shared.dailyPortion()
         case .khatm: return QuranContent.shared.khatmPortion(at: khatmPosition, size: ayatPerSession)
         }
     }
@@ -201,6 +212,11 @@ final class AppModel: ObservableObject {
     }
 
     func finishReading(_ choice: AfterReading) {
+        if readingPlan == .daily && !isRamadanModeActive {
+            // Next pause brings a different random ayah.
+            recentInsightIDs = recentInsightIDs + [currentInsightID]
+            currentInsightID = QuranContent.shared.randomInsightID(excluding: recentInsightIDs) ?? currentInsightID
+        }
         if isReadingThrough {
             let next = QuranContent.shared.position(after: todayPortion)
             if next == .start && khatmPosition != .start { khatmsCompleted += 1 }
@@ -323,10 +339,10 @@ enum ReadingPlan: String, CaseIterable, Identifiable {
     case khatm
 
     var id: String { rawValue }
-    var title: String { self == .daily ? "Ayah of the day" : "Read the whole Quran" }
+    var title: String { self == .daily ? "An ayah, with its story" : "Read the whole Quran" }
     var summary: String {
         switch self {
-        case .daily: return "A short, hand-picked passage with one reflection question. Gentle and quick."
+        case .daily: return "A different ayah each pause: why it was revealed, what it means, and the lesson for us."
         case .khatm: return "Continue through the Quran in order, a few ayat at every pause, until you complete a khatm."
         }
     }

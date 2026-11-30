@@ -22,11 +22,29 @@ struct Ayah: Hashable, Identifiable {
     var id: String { "\(surah):\(number)" }
 }
 
+/// Why an ayah was revealed (or its context), what it means, and the lesson for us.
+/// Curated content — see Resources/Quran/ayah_insights.json (needs scholar review before release).
+struct AyahInsight: Codable, Hashable, Identifiable {
+    let id: String
+    let surah: Int
+    let from: Int
+    let to: Int
+    /// Occasion of revelation (asbab al-nuzul), only where an authentic report exists.
+    let reason: String?
+    /// General context when no specific occasion is reported.
+    let context: String?
+    let meaning: String
+    let takeaway: String
+    let question: String
+    let sources: [String]
+}
+
 /// A reading: a few consecutive ayat from one surah plus one reflection question.
 struct Portion: Hashable, Identifiable {
     let surah: Surah
     let ayat: [Ayah]
     let reflection: String
+    var insight: AyahInsight? = nil
 
     var id: String { reference }
     var showBasmala: Bool { surah.opensWithBasmala && ayat.first?.number == 1 }
@@ -40,8 +58,12 @@ struct Portion: Hashable, Identifiable {
 
     /// Rough minimum reading time, counted only while the reader is on screen.
     var minimumReadSeconds: Int {
-        let words = ayat.reduce(0) { $0 + $1.translation.split(separator: " ").count }
-        return min(60, max(12, words / 4))
+        var words = ayat.reduce(0) { $0 + $1.translation.split(separator: " ").count }
+        if let insight {
+            let extra = [insight.reason, insight.context, insight.meaning, insight.takeaway].compactMap { $0 }
+            words += extra.reduce(0) { $0 + $1.split(separator: " ").count }
+        }
+        return min(75, max(12, words / 4))
     }
 }
 
@@ -66,6 +88,8 @@ final class QuranContent {
     private let arabic: [Int: [String]]       // surah -> ayat (index 0 = ayah 1)
     private let english: [Int: [String]]
     private let reflections: Reflections
+    /// Curated ayat with their reason for revelation / context, meaning and lesson.
+    let insights: [AyahInsight]
     /// Start of each juz, in order (index 0 = juz 1).
     let juzStarts: [QuranPosition]
 
@@ -76,11 +100,13 @@ final class QuranContent {
         let khatmPrompts: [String]
         let ramadan: [CuratedPortion]
     }
+    private struct InsightFile: Codable { let insights: [AyahInsight] }
     private struct JuzStart: Codable { let juz: Int; let surah: Int; let ayah: Int }
 
     private init() {
         surahs = Self.decode([Surah].self, "surahs")
         reflections = Self.decode(Reflections.self, "daily_reflections")
+        insights = Self.decode(InsightFile.self, "ayah_insights").insights
         juzStarts = Self.decode([JuzStart].self, "juz").map { QuranPosition(surah: $0.surah, ayah: $0.ayah) }
         arabic = Self.loadVerses("quran-uthmani")
         english = Self.loadVerses("en-pickthall")
@@ -118,6 +144,20 @@ final class QuranContent {
         let list = reflections.daily
         let index = Self.dayIndex(date) % list.count
         return portion(from: list[index])
+    }
+
+    /// A random ayah with its context, avoiding the ones shown recently.
+    func randomInsightID(excluding recent: [String]) -> String? {
+        let fresh = insights.filter { !recent.contains($0.id) }
+        return (fresh.isEmpty ? insights : fresh).randomElement()?.id
+    }
+
+    func insightPortion(id: String) -> Portion? {
+        guard let insight = insights.first(where: { $0.id == id }) else { return nil }
+        return Portion(surah: surah(insight.surah),
+                       ayat: ayat(surah: insight.surah, from: insight.from, to: insight.to),
+                       reflection: insight.question,
+                       insight: insight)
     }
 
     /// A Ramadan passage (fasting, the Quran's revelation, Laylat al-Qadr), rotating by day of Ramadan.
@@ -158,7 +198,8 @@ final class QuranContent {
     private func portion(from curated: CuratedPortion) -> Portion {
         Portion(surah: surah(curated.surah),
                 ayat: ayat(surah: curated.surah, from: curated.from, to: curated.to),
-                reflection: curated.reflection)
+                reflection: curated.reflection,
+                insight: insights.first { $0.surah == curated.surah && $0.from == curated.from && $0.to == curated.to })
     }
 
     // MARK: Loading

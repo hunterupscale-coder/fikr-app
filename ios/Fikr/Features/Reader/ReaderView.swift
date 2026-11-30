@@ -72,6 +72,10 @@ struct ReaderView: View {
                     }
                     AyahBlock(portion: portion, surface: surface, arabicSize: 30)
 
+                    if let insight = portion.insight {
+                        InsightSections(insight: insight, surface: surface)
+                    }
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text(context == .onboarding ? "Carry this today" : "Reflect")
                             .font(TFont.ui(13, weight: .semibold))
@@ -141,5 +145,37 @@ struct ReaderView: View {
         model.mode == .gentle
             ? "Continue to my apps · \(model.unlockMinutes) min"
             : "Open my apps for today"
+    }
+}
+
+/// "Why it was revealed / Context", "What it means", "The take for us", and sources.
+struct InsightSections: View {
+    let insight: AyahInsight
+    var surface: Surface = .day
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if let reason = insight.reason {
+                section("Why it was revealed", reason)
+            } else if let context = insight.context {
+                section("Context", context)
+            }
+            section("What it means", insight.meaning)
+            section("The take for us", insight.takeaway, emphasised: true)
+            Text("Sources: " + insight.sources.joined(separator: " · "))
+                .font(TFont.ui(12, relativeTo: .caption))
+                .foregroundStyle(surface.secondary)
+        }
+    }
+
+    private func section(_ title: String, _ body: String, emphasised: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Eyebrow(text: title, color: surface == .day ? .sage : .gold)
+            Text(body)
+                .font(emphasised ? TFont.serif(19) : TFont.ui(16))
+                .lineSpacing(4)
+                .foregroundStyle(surface.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

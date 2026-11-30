@@ -76,7 +76,7 @@ struct HomeView: View {
         }
         switch model.readingPlan {
         case .daily:
-            return model.isTodayCompleted ? "Reflected today. Read again anytime." : "About 2 minutes · Arabic, meaning and one question"
+            return "About 2 minutes · why it was revealed, its meaning, the lesson for us"
         case .khatm:
             return "Next in your read-through · \(model.todayPortion.ayat.count) ayat"
         }
