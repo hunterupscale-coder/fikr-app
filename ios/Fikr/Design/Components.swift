@@ -138,7 +138,7 @@ struct AyahBlock: View {
             ForEach(portion.ayat) { ayah in
                 AyahRow(ayah: ayah, surface: surface, arabicSize: arabicSize)
             }
-            Text("Translation of meaning · \(QuranContent.translator)")
+            Text("Translation of meaning · \(QuranContent.shared.translation.translator)")
                 .font(TFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(surface.secondary)
         }
@@ -177,8 +177,11 @@ struct AyahRow: View {
                     .accessibilityLabel("Ayah \(ayah.number)")
                 Text(ayah.translation)
                     .font(TFont.serif(19))
-                    .lineSpacing(5)
+                    .lineSpacing(ayah.translationIsRTL ? 9 : 5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // Urdu, Persian and Arabic translations: number on the right, text aligned right.
+            .environment(\.layoutDirection, ayah.translationIsRTL ? .rightToLeft : .leftToRight)
         }
         .accessibilityElement(children: .combine)
     }

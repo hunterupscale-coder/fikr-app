@@ -41,11 +41,21 @@ struct PrayerSettings: Codable, Equatable {
     var hasLocation: Bool { latitude != nil && longitude != nil }
 }
 
+/// One prayer's pause window, computed ahead of time (by the app or the monitor extension, which
+/// link the prayer-time library) and stored so every extension can read it.
+struct PrayerWindow: Codable, Equatable {
+    let salah: Salah
+    let start: Date
+    let end: Date
+    /// The calendar day the prayer belongs to (for "I've prayed" marks).
+    var dayKey: String { DayKey.today(start) }
+}
+
 extension SharedStore {
     private enum PrayerKey {
         static let settings = "prayerSettings"
-        static let active = "activePrayer"
-        static let prayed = "prayedToday"
+        static let windows = "prayerWindows"
+        static let prayed = "prayedMarks"
     }
 
     var prayerSettings: PrayerSettings {
@@ -60,23 +70,37 @@ extension SharedStore {
         }
     }
 
-    /// The prayer whose pause is active right now, if any (set by the monitor extension).
-    var activePrayer: Salah? {
-        get { defaults.string(forKey: PrayerKey.active).flatMap(Salah.init(rawValue:)) }
-        set { defaults.set(newValue?.rawValue, forKey: PrayerKey.active) }
+    /// Upcoming prayer windows (today and tomorrow) for the enabled prayers.
+    var prayerWindows: [PrayerWindow] {
+        get {
+            guard let data = defaults.data(forKey: PrayerKey.windows),
+                  let value = try? JSONDecoder().decode([PrayerWindow].self, from: data)
+            else { return [] }
+            return value
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: PrayerKey.windows) }
+        }
     }
 
-    /// "I've prayed" for today: ends the current prayer pause and stops it re-starting today.
-    func markPrayed(_ salah: Salah) {
-        var marks = Set(defaults.stringArray(forKey: PrayerKey.prayed) ?? [])
-        let today = DayKey.today()
-        marks = marks.filter { $0.hasPrefix(today) }   // keep only today's marks
-        marks.insert("\(today)|\(salah.rawValue)")
-        defaults.set(Array(marks), forKey: PrayerKey.prayed)
-        if activePrayer == salah { activePrayer = nil }
+    /// The prayer whose window contains `now` and hasn't been marked as prayed. Computed from
+    /// stored windows every time — nothing to get stuck.
+    func activePrayerWindow(at now: Date = Date()) -> PrayerWindow? {
+        guard prayerSettings.isEnabled else { return nil }
+        return prayerWindows.first { $0.start <= now && now < $0.end && !hasPrayed($0) }
     }
 
-    func hasPrayed(_ salah: Salah) -> Bool {
-        (defaults.stringArray(forKey: PrayerKey.prayed) ?? []).contains("\(DayKey.today())|\(salah.rawValue)")
+    var activePrayer: Salah? { activePrayerWindow()?.salah }
+
+    /// "I've prayed": ends this prayer's pause for its window. Kept for two days.
+    func markPrayed(_ window: PrayerWindow) {
+        let keepFrom = DayKey.today(Date().addingTimeInterval(-36 * 3600))
+        var marks = (defaults.stringArray(forKey: PrayerKey.prayed) ?? []).filter { $0 >= keepFrom }
+        marks.append("\(window.dayKey)|\(window.salah.rawValue)")
+        defaults.set(marks, forKey: PrayerKey.prayed)
+    }
+
+    func hasPrayed(_ window: PrayerWindow) -> Bool {
+        (defaults.stringArray(forKey: PrayerKey.prayed) ?? []).contains("\(window.dayKey)|\(window.salah.rawValue)")
     }
 }

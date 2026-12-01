@@ -34,11 +34,24 @@ ios/
    - **Gentle**: apps open for 15 minutes (`DeviceActivitySchedule`), then **DeviceActivityMonitor** re-applies the pause.
    - **Firm**: apps open for the rest of the day; the daily schedule re-applies the pause at midnight.
 
+## How pausing works (PauseEngine)
+One rule decides whether the chosen apps are paused, recomputed from facts every time (`Shared/ShieldController.swift`):
+1. Inside a prayer window not marked "I've prayed" → **paused** ("It's time for Dhuhr").
+2. Gentle-mode unlock still running (`unlockUntil`) → open.
+3. Firm mode and today's reading done → open.
+4. Otherwise → **paused** (read today's ayah first).
+
+Triggers that re-apply the rule: app opened, any setting change, reading finished, "I've prayed" (in app or on the shield), and **one-off DeviceActivity wake-ups at the exact moments** something changes (each prayer window's start and end for today + tomorrow, and the unlock end). A repeating midnight schedule recalculates prayer windows and refills the wake-ups; opening the app does the same. Errors are recorded, not swallowed.
+
+Settings › **Pause status & diagnostics** shows the current state, prayer windows (with ✓ when prayed), scheduled wake-ups, recent decisions and errors, plus a "Repair pause now" button.
+
 ## Prayer-time pauses
 - Settings › Prayer times: location (one-off, rounded to ~1 km, stays on device), calculation method, Hanafi Asr, pause length (15–45 min), which prayers.
-- Times are calculated on the phone with [Adhan](https://github.com/batoulapps/adhan-swift) (MIT). Each enabled prayer gets a repeating `DeviceActivitySchedule`; because times drift daily, the monitor extension reschedules at midnight and the app on every launch.
-- During a prayer window the shield reads "It's time for Dhuhr" with **I've prayed** (honour system) / Not now. "I've prayed" is remembered for the day so the pause doesn't restart.
-- Uses 5 of the 20 DeviceActivity schedules iOS allows per app (plus daily + unlock window).
+- Times are calculated on the phone with [Adhan](https://github.com/batoulapps/adhan-swift) (MIT) in the app and the monitor extension, and stored as windows so the shield extensions can read them.
+- "I've prayed" ends that prayer's pause for its window only; the next prayer pauses again.
+
+## Translations
+English (Pickthall), Urdu, Bengali, Indonesian, Turkish, French, German, Hindi, Persian, Portuguese, and Arabic Tafsir al-Muyassar. Defaults to the phone's language; change in Settings › Reading or the book icon in the Quran reader. See `Fikr/Resources/Quran/SOURCES.md` for sources and licence checks.
 
 ## Ramadan mode
 - Settings › Ramadan: Automatic (Umm al-Qura calendar) / Always on / Off, a ±2-day Hijri adjustment for local moon sighting, and the **Ramadan khatm** (default on, 10 ayat per pause, adjustable 3–40).

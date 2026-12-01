@@ -1,0 +1,90 @@
+[
+ {
+  "code": "en",
+  "language": "English",
+  "nativeName": "English",
+  "translator": "M. M. Pickthall (1930)",
+  "file": "en-pickthall",
+  "rtl": false
+ },
+ {
+  "code": "ur",
+  "language": "Urdu",
+  "nativeName": "اردو",
+  "translator": "Muhammad Junagarhi",
+  "file": "tr-ur",
+  "rtl": true
+ },
+ {
+  "code": "bn",
+  "language": "Bengali",
+  "nativeName": "বাংলা",
+  "translator": "Abu Bakr Zakaria",
+  "file": "tr-bn",
+  "rtl": false
+ },
+ {
+  "code": "id",
+  "language": "Indonesian",
+  "nativeName": "Bahasa Indonesia",
+  "translator": "Kementerian Agama RI",
+  "file": "tr-id",
+  "rtl": false
+ },
+ {
+  "code": "tr",
+  "language": "Turkish",
+  "nativeName": "Türkçe",
+  "translator": "Shaban Britch",
+  "file": "tr-tr",
+  "rtl": false
+ },
+ {
+  "code": "fr",
+  "language": "French",
+  "nativeName": "Français",
+  "translator": "Muhammad Hamidullah",
+  "file": "tr-fr",
+  "rtl": false
+ },
+ {
+  "code": "de",
+  "language": "German",
+  "nativeName": "Deutsch",
+  "translator": "Frank Bubenheim & Nadeem Elyas",
+  "file": "tr-de",
+  "rtl": false
+ },
+ {
+  "code": "hi",
+  "language": "Hindi",
+  "nativeName": "हिन्दी",
+  "translator": "Azizul Haque al-Umari",
+  "file": "tr-hi",
+  "rtl": false
+ },
+ {
+  "code": "fa",
+  "language": "Persian",
+  "nativeName": "فارسی",
+  "translator": "IslamHouse.com",
+  "file": "tr-fa",
+  "rtl": true
+ },
+ {
+  "code": "pt",
+  "language": "Portuguese",
+  "nativeName": "Português",
+  "translator": "Helmi Nasr",
+  "file": "tr-pt",
+  "rtl": false
+ },
+ {
+  "code": "ar",
+  "language": "Arabic (Tafsir al-Muyassar)",
+  "nativeName": "العربية — التفسير الميسر",
+  "translator": "King Fahd Complex",
+  "file": "tr-ar",
+  "rtl": true
+ }
+]

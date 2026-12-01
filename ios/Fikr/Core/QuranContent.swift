@@ -19,6 +19,8 @@ struct Ayah: Hashable, Identifiable {
     /// Arabic for display (the basmala prefix of ayah 1 is shown separately as a heading).
     let arabic: String
     let translation: String
+    /// Urdu, Persian and Arabic translations read right to left.
+    var translationIsRTL = false
     var id: String { "\(surah):\(number)" }
 }
 
@@ -37,6 +39,16 @@ struct AyahInsight: Codable, Hashable, Identifiable {
     let takeaway: String
     let question: String
     let sources: [String]
+}
+
+struct TranslationInfo: Codable, Hashable, Identifiable {
+    let code: String
+    let language: String
+    let nativeName: String
+    let translator: String
+    let file: String
+    let rtl: Bool
+    var id: String { code }
 }
 
 /// A reading: a few consecutive ayat from one surah plus one reflection question.
@@ -82,11 +94,15 @@ final class QuranContent {
     static let shared = QuranContent()
 
     static let basmala = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
-    static let translator = "M. M. Pickthall (1930)"
+    static let translationKey = "translationCode"
 
     let surahs: [Surah]
     private let arabic: [Int: [String]]       // surah -> ayat (index 0 = ayah 1)
-    private let english: [Int: [String]]
+    /// Available translations (Resources/Quran/translations.json).
+    let translations: [TranslationInfo]
+    /// The translation shown under the Arabic.
+    private(set) var translation: TranslationInfo
+    private var translated: [Int: [String]]
     private let reflections: Reflections
     /// Curated ayat with their reason for revelation / context, meaning and lesson.
     let insights: [AyahInsight]
@@ -109,9 +125,34 @@ final class QuranContent {
         insights = Self.decode(InsightFile.self, "ayah_insights").insights
         juzStarts = Self.decode([JuzStart].self, "juz").map { QuranPosition(surah: $0.surah, ayah: $0.ayah) }
         arabic = Self.loadVerses("quran-uthmani")
-        english = Self.loadVerses("en-pickthall")
-        precondition(surahs.count == 114 && arabic.count == 114 && english.count == 114 && juzStarts.count == 30,
+        translations = Self.decode([TranslationInfo].self, "translations")
+        let saved = UserDefaults.standard.string(forKey: Self.translationKey)
+        let chosen = translations.first { $0.code == saved }
+            ?? translations.first { $0.code == Self.deviceLanguageCode(among: translations) }
+            ?? translations[0]
+        translation = chosen
+        translated = Self.loadVerses(chosen.file)
+        precondition(surahs.count == 114 && arabic.count == 114 && translated.count == 114 && juzStarts.count == 30,
                      "Quran content incomplete")
+    }
+
+    /// Switches the translation shown under the Arabic (and remembers it).
+    func setTranslation(code: String) {
+        guard code != translation.code, let info = translations.first(where: { $0.code == code }) else { return }
+        let verses = Self.loadVerses(info.file)
+        guard verses.count == 114 else { return }
+        translated = verses
+        translation = info
+        UserDefaults.standard.set(code, forKey: Self.translationKey)
+    }
+
+    /// The first of the phone's preferred languages that we have a translation for.
+    private static func deviceLanguageCode(among list: [TranslationInfo]) -> String? {
+        for identifier in Locale.preferredLanguages {
+            let code = String(identifier.prefix(2)).lowercased()
+            if list.contains(where: { $0.code == code }) { return code }
+        }
+        return nil
     }
 
     // MARK: Lookup
@@ -125,7 +166,8 @@ final class QuranContent {
             let words = text.split(separator: " ", omittingEmptySubsequences: true)
             if words.count > 4 { text = words.dropFirst(4).joined(separator: " ") }
         }
-        return Ayah(surah: s, number: n, arabic: text, translation: english[s]?[n - 1] ?? "")
+        return Ayah(surah: s, number: n, arabic: text, translation: translated[s]?[n - 1] ?? "",
+                    translationIsRTL: translation.rtl)
     }
 
     func ayat(surah s: Int, from: Int, to: Int) -> [Ayah] {

@@ -47,8 +47,16 @@ final class AppModel: ObservableObject {
     @Published var prayerSettings: PrayerSettings {
         didSet {
             shared.prayerSettings = prayerSettings
-            PrayerScheduler.reschedule(settings: prayerSettings)
+            PrayerScheduler.refresh(settings: prayerSettings)
+            PauseEngine.apply(reason: "Prayer settings changed")
             refreshActivePrayer()
+        }
+    }
+    /// Translation shown under the Arabic (defaults to the phone's language when available).
+    @Published var translationCode: String {
+        didSet {
+            QuranContent.shared.setTranslation(code: translationCode)
+            refreshTodayReference()
         }
     }
     @Published var ramadanSetting: RamadanModeSetting {
@@ -78,6 +86,8 @@ final class AppModel: ObservableObject {
     }
     /// The prayer whose pause is active now (mirrors the shared store, which the extension updates).
     @Published private(set) var activePrayer: Salah?
+    /// What the pause rule says right now (shown in Settings › Pause diagnostics).
+    @Published private(set) var pauseState: PauseEngine.State = .paused
     private let locationProvider = LocationProvider()
     @Published var authorizationError: String?
 
@@ -90,6 +100,7 @@ final class AppModel: ObservableObject {
         mode = SharedStore.shared.mode
         selection = SharedStore.shared.selection
         prayerSettings = SharedStore.shared.prayerSettings
+        translationCode = QuranContent.shared.translation.code
         ramadanSetting = RamadanModeSetting(rawValue: local.string(forKey: "ramadanSetting") ?? "") ?? .automatic
         hijriOffset = local.integer(forKey: "hijriOffset")
         ramadanKhatm = local.object(forKey: "ramadanKhatm") as? Bool ?? true
@@ -189,12 +200,9 @@ final class AppModel: ObservableObject {
     /// Called at the end of onboarding and whenever the chosen apps or mode change.
     func activatePause() {
         refreshTodayReference()
-        if mode == .firm && isTodayCompleted {
-            ShieldController.removeShields()
-        } else {
-            ShieldController.applyShields(selection)
-        }
-        try? PauseScheduler.startDailySchedule()
+        PrayerScheduler.refresh(settings: prayerSettings)
+        PauseEngine.apply(reason: "Settings changed")
+        refreshActivePrayer()
     }
 
     func completeOnboarding() {
@@ -225,16 +233,17 @@ final class AppModel: ObservableObject {
         shared.markTodayCompleted()
         completedDays = shared.completedDays
 
-        switch (mode, choice) {
-        case (.firm, _):
-            // Firm: today's portion is done, so apps open until the daily schedule restarts at midnight.
-            ShieldController.removeShields()
-        case (.gentle, .openApps):
-            ShieldController.removeShields()
-            try? PauseScheduler.startUnlockWindow(minutes: shared.unlockMinutes)
-        case (.gentle, .stayPaused):
-            break
+        // Gentle: "Continue" opens the apps for a short window. Firm: today's reading being done
+        // opens them until midnight. Either way the pause rule (PauseEngine) decides, and a prayer
+        // time still pauses apps even inside an unlock window.
+        if mode == .gentle && choice == .openApps {
+            shared.unlockUntil = Date().addingTimeInterval(TimeInterval(shared.unlockMinutes * 60))
+        } else {
+            shared.unlockUntil = nil
         }
+        WakeScheduler.reschedule()
+        PauseEngine.apply(reason: "Reading finished")
+        refreshActivePrayer()
         isShowingReader = false
     }
 
@@ -291,18 +300,21 @@ final class AppModel: ObservableObject {
 
     /// Honour system: ends the current prayer pause.
     func markPrayed() {
-        if let salah = shared.activePrayer { shared.markPrayed(salah) }
-        ShieldController.restoreNormalState()
+        if let window = shared.activePrayerWindow() { shared.markPrayed(window) }
+        PauseEngine.apply(reason: "I've prayed (in app)")
         refreshActivePrayer()
     }
 
     func refreshActivePrayer() {
         activePrayer = shared.activePrayer
+        pauseState = PauseEngine.state()
     }
 
-    /// Prayer times drift a little each day; reschedule whenever the app becomes active.
+    /// Self-healing: whenever the app becomes active, recompute prayer windows, refill the
+    /// wake-ups and re-apply the pause rule.
     func refreshPrayerSchedule() {
-        PrayerScheduler.reschedule(settings: prayerSettings)
+        PrayerScheduler.refresh(settings: prayerSettings)
+        PauseEngine.apply(reason: "App opened")
         refreshActivePrayer()
     }
 

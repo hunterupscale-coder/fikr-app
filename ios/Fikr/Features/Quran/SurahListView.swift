@@ -1,6 +1,9 @@
 import SwiftUI
 
 /// The full Quran, always free. Browse and read any surah.
+///
+/// Navigation uses destination-style links only. (Mixing value-based links + navigationDestination
+/// inside a screen that was itself pushed with a destination link made iOS bounce back on tap.)
 struct SurahListView: View {
     @State private var query = ""
 
@@ -18,21 +21,10 @@ struct SurahListView: View {
 
     var body: some View {
         List(surahs) { surah in
-            NavigationLink(value: surah) {
-                HStack(spacing: 14) {
-                    Text("\(surah.number)")
-                        .font(TFont.ui(13, weight: .semibold))
-                        .foregroundStyle(Color.sage)
-                        .frame(width: 32)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(surah.name).font(TFont.ui(16, weight: .medium))
-                        Text("\(surah.englishName) · \(surah.ayahCount) ayat · \(surah.revelation)")
-                            .font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
-                    }
-                    Spacer()
-                    Text(surah.arabicName).font(TFont.quran(20))
-                }
-                .padding(.vertical, 4)
+            NavigationLink {
+                SurahReaderView(surah: surah)
+            } label: {
+                SurahRow(surah: surah)
             }
             .listRowBackground(Color.card)
         }
@@ -41,14 +33,39 @@ struct SurahListView: View {
         .foregroundStyle(Color.ink)
         .searchable(text: $query, prompt: "Search surahs")
         .navigationTitle("The Quran")
-        .navigationDestination(for: Surah.self) { SurahReaderView(surah: $0) }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) { TranslationMenu() }
+        }
+    }
+}
+
+private struct SurahRow: View {
+    let surah: Surah
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text("\(surah.number)")
+                .font(TFont.ui(13, weight: .semibold))
+                .foregroundStyle(Color.sage)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(surah.name).font(TFont.ui(16, weight: .medium))
+                Text("\(surah.englishName) · \(surah.ayahCount) ayat · \(surah.revelation)")
+                    .font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
+            }
+            Spacer()
+            Text(surah.arabicName).font(TFont.quran(20))
+        }
+        .padding(.vertical, 4)
     }
 }
 
 struct SurahReaderView: View {
     let surah: Surah
 
-    private var ayat: [Ayah] { QuranContent.shared.ayat(surah: surah.number, from: 1, to: surah.ayahCount) }
+    @EnvironmentObject private var model: AppModel
+    /// Loaded once per surah/translation, not on every redraw.
+    @State private var ayat: [Ayah] = []
 
     var body: some View {
         ScrollView {
@@ -62,12 +79,18 @@ struct SurahReaderView: View {
 
                 if surah.opensWithBasmala { BasmalaHeading() }
 
-                ForEach(ayat) { ayah in
-                    AyahRow(ayah: ayah, arabicSize: 26)
-                    Divider().overlay(Color.line)
+                if ayat.isEmpty {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 }
 
-                Text("Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: \(QuranContent.translator).")
+                ForEach(ayat) { ayah in
+                    VStack(alignment: .leading, spacing: 22) {
+                        AyahRow(ayah: ayah, arabicSize: 26)
+                        Divider().overlay(Color.line)
+                    }
+                }
+
+                Text("Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: \(QuranContent.shared.translation.translator).")
                     .font(TFont.ui(12)).foregroundStyle(Color.inkSecondary)
             }
             .padding(24)
@@ -76,5 +99,29 @@ struct SurahReaderView: View {
         .foregroundStyle(Color.ink)
         .navigationTitle(surah.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) { TranslationMenu() }
+        }
+        .task(id: "\(surah.number)-\(model.translationCode)") {
+            ayat = QuranContent.shared.ayat(surah: surah.number, from: 1, to: surah.ayahCount)
+        }
+    }
+}
+
+/// Menu to switch the translation language.
+struct TranslationMenu: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        Menu {
+            Picker("Translation", selection: $model.translationCode) {
+                ForEach(QuranContent.shared.translations) { t in
+                    Text("\(t.nativeName) · \(t.translator)").tag(t.code)
+                }
+            }
+        } label: {
+            Image(systemName: "character.book.closed")
+        }
+        .accessibilityLabel("Translation language")
     }
 }

@@ -51,36 +51,28 @@ enum PrayerCalculator {
     }
 }
 
-/// Schedules one daily Screen Time window per enabled prayer. Times shift by a minute or two
-/// each day, so the monitor extension reschedules every midnight and the app on every launch.
+/// Computes the prayer windows for today and tomorrow (needs the Adhan library, so it lives in the
+/// app and the monitor extension), stores them for every extension, and refreshes the wake-ups.
 enum PrayerScheduler {
-    static func reschedule(settings: PrayerSettings = SharedStore.shared.prayerSettings, now: Date = Date()) {
-        let center = DeviceActivityCenter()
-        center.stopMonitoring(Salah.allCases.map(\.activityName))
-        guard settings.isEnabled, settings.hasLocation else {
-            SharedStore.shared.activePrayer = nil
-            return
-        }
+    static func refresh(settings: PrayerSettings = SharedStore.shared.prayerSettings, now: Date = Date()) {
+        let shared = SharedStore.shared
+        var windows: [PrayerWindow] = []
 
-        let calendar = Calendar.current
-        let window = max(15, settings.windowMinutes)
-
-        for prayer in PrayerCalculator.times(on: now, settings: settings) where settings.prayers.contains(prayer.salah) {
-            var start = prayer.date
-            var end = start.addingTimeInterval(TimeInterval(window * 60))
-
-            // Keep the window inside one day (a repeating schedule can't cross midnight).
-            if let endOfDay = calendar.date(bySettingHour: 23, minute: 59, second: 0, of: start), end > endOfDay {
-                end = endOfDay
-                start = min(start, end.addingTimeInterval(-15 * 60))
+        if settings.isEnabled, settings.hasLocation {
+            let window = TimeInterval(max(15, settings.windowMinutes) * 60)
+            let calendar = Calendar.current
+            for dayOffset in 0...1 {
+                guard let day = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
+                for prayer in PrayerCalculator.times(on: day, settings: settings)
+                where settings.prayers.contains(prayer.salah) {
+                    windows.append(PrayerWindow(salah: prayer.salah, start: prayer.date,
+                                                end: prayer.date.addingTimeInterval(window)))
+                }
             }
-
-            let schedule = DeviceActivitySchedule(
-                intervalStart: calendar.dateComponents([.hour, .minute], from: start),
-                intervalEnd: calendar.dateComponents([.hour, .minute], from: end),
-                repeats: true
-            )
-            try? center.startMonitoring(prayer.salah.activityName, during: schedule)
         }
+
+        // Keep anything that hasn't ended yet.
+        shared.prayerWindows = windows.filter { $0.end > now }.sorted { $0.start < $1.start }
+        WakeScheduler.reschedule(now: now)
     }
 }

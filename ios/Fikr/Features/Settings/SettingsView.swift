@@ -41,6 +41,11 @@ struct SettingsView: View {
                 }
 
                 Section("Reading") {
+                    Picker("Translation", selection: $model.translationCode) {
+                        ForEach(QuranContent.shared.translations) { t in
+                            Text("\(t.nativeName) · \(t.translator)").tag(t.code)
+                        }
+                    }
                     Picker("Each pause brings", selection: $model.readingPlan) {
                         ForEach(ReadingPlan.allCases) { Text($0.title).tag($0) }
                     }
@@ -59,6 +64,12 @@ struct SettingsView: View {
                     }
                 }
 
+                Section {
+                    NavigationLink("Pause status & diagnostics") { PauseDiagnosticsView() }
+                } footer: {
+                    Text("Shows whether apps are paused right now, upcoming prayer windows and wake-ups, and recent decisions.")
+                }
+
                 Section("Privacy") {
                     Text("Your screen-time data stays on this phone — Apple doesn't share it with us. Reflections never leave your device. No ads, no trackers.")
                         .font(.footnote)
@@ -68,7 +79,7 @@ struct SettingsView: View {
                     Text("Arabic: Tanzil Quran Text (Uthmani 1.0.2), © Tanzil Project, CC BY 3.0. Used verbatim.")
                         .font(.footnote)
                     Link("tanzil.net", destination: URL(string: "https://tanzil.net")!)
-                    Text("English: \(QuranContent.translator), The Meaning of the Glorious Koran (public domain).")
+                    Text("Translation: \(QuranContent.shared.translation.language) — \(QuranContent.shared.translation.translator).")
                         .font(.footnote)
                 }
             }

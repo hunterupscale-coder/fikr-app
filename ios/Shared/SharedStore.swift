@@ -106,3 +106,40 @@ enum DayKey {
 
     static func date(from key: String) -> Date? { formatter.date(from: key) }
 }
+
+// MARK: - Pause state and diagnostics (shared with the extensions)
+
+extension SharedStore {
+    private enum PauseKey {
+        static let unlockUntil = "unlockUntil"
+        static let scheduledWakes = "scheduledWakes"
+        static let events = "pauseEvents"
+        static let errors = "pauseErrors"
+    }
+
+    /// Gentle mode: the chosen apps stay open until this moment after a reflection.
+    var unlockUntil: Date? {
+        get { defaults.object(forKey: PauseKey.unlockUntil) as? Date }
+        set { defaults.set(newValue, forKey: PauseKey.unlockUntil) }
+    }
+
+    /// The exact moments the monitor extension is scheduled to wake up.
+    var scheduledWakes: [Date] {
+        get { (defaults.array(forKey: PauseKey.scheduledWakes) as? [Date]) ?? [] }
+        set { defaults.set(newValue, forKey: PauseKey.scheduledWakes) }
+    }
+
+    /// Recent pause decisions, newest first (shown in Settings › Pause diagnostics).
+    var pauseEvents: [String] { defaults.stringArray(forKey: PauseKey.events) ?? [] }
+    var pauseErrors: [String] { defaults.stringArray(forKey: PauseKey.errors) ?? [] }
+
+    func recordEvent(_ text: String, at date: Date = Date()) {
+        let line = "\(date.formatted(date: .abbreviated, time: .standard))  \(text)"
+        defaults.set(Array(([line] + pauseEvents).prefix(30)), forKey: PauseKey.events)
+    }
+
+    func recordError(_ text: String, at date: Date = Date()) {
+        let line = "\(date.formatted(date: .abbreviated, time: .standard))  \(text)"
+        defaults.set(Array(([line] + pauseErrors).prefix(15)), forKey: PauseKey.errors)
+    }
+}
