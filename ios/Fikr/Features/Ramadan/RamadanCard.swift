@@ -66,7 +66,7 @@ struct RamadanCard: View {
                 }
             }
         } else {
-            NavigationLink { PrayerSettingsView() } label: {
+            NavigationLink(value: HomeRoute.prayerSettings) {
                 Text("Set your location to see iftar and suhoor times")
                     .font(TFont.ui(14, weight: .semibold)).foregroundStyle(Color.gold)
             }

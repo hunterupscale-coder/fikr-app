@@ -2,8 +2,7 @@ import SwiftUI
 
 /// The full Quran, always free. Browse and read any surah.
 ///
-/// Navigation uses destination-style links only. (Mixing value-based links + navigationDestination
-/// inside a screen that was itself pushed with a destination link made iOS bounce back on tap.)
+/// Rows link by value (HomeRoute.surah); the destination is registered on Home's NavigationStack.
 struct SurahListView: View {
     @State private var query = ""
 
@@ -21,9 +20,7 @@ struct SurahListView: View {
 
     var body: some View {
         List(surahs) { surah in
-            NavigationLink {
-                SurahReaderView(surah: surah)
-            } label: {
+            NavigationLink(value: HomeRoute.surah(surah.number)) {
                 SurahRow(surah: surah)
             }
             .listRowBackground(Color.card)

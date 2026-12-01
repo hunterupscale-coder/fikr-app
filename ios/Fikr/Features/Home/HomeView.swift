@@ -1,11 +1,20 @@
 import SwiftUI
 
+/// Every screen reachable from Home. All links use values and all destinations are registered
+/// once, on the stack's root — Apple's recommended pattern, which keeps taps reliable.
+enum HomeRoute: Hashable {
+    case quran
+    case surah(Int)
+    case prayerSettings
+}
+
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @State private var isShowingSettings = false
+    @State private var path: [HomeRoute] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
@@ -31,6 +40,13 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $isShowingSettings) { SettingsView() }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .quran: SurahListView()
+                case .surah(let number): SurahReaderView(surah: QuranContent.shared.surah(number))
+                case .prayerSettings: PrayerSettingsView()
+                }
+            }
         }
     }
 
@@ -92,9 +108,7 @@ struct HomeView: View {
     }
 
     private var quranLink: some View {
-        NavigationLink {
-            SurahListView()
-        } label: {
+        NavigationLink(value: HomeRoute.quran) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Read the Quran").font(TFont.ui(16, weight: .semibold))

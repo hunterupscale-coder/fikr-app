@@ -121,7 +121,7 @@ struct PrayerCard: View {
             } else {
                 Eyebrow(text: "Prayer times")
                 Text("Pause apps when it's time to pray.").font(TFont.ui(16, weight: .medium))
-                NavigationLink("Set up") { PrayerSettingsView() }
+                NavigationLink("Set up", value: HomeRoute.prayerSettings)
                     .font(TFont.ui(15, weight: .semibold)).foregroundStyle(Color.sage)
             }
         }
