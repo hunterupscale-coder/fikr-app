@@ -125,11 +125,13 @@ final class QuranContent {
         insights = Self.decode(InsightFile.self, "ayah_insights").insights
         juzStarts = Self.decode([JuzStart].self, "juz").map { QuranPosition(surah: $0.surah, ayah: $0.ayah) }
         arabic = Self.loadVerses("quran-uthmani")
-        translations = Self.decode([TranslationInfo].self, "translations")
+        let available = Self.decode([TranslationInfo].self, "translations")
         let saved = UserDefaults.standard.string(forKey: Self.translationKey)
-        let chosen = translations.first { $0.code == saved }
-            ?? translations.first { $0.code == Self.deviceLanguageCode(among: translations) }
-            ?? translations[0]
+        let deviceCode = Self.deviceLanguageCode(among: available)
+        let chosen = available.first { $0.code == saved }
+            ?? available.first { $0.code == deviceCode }
+            ?? available[0]
+        translations = available
         translation = chosen
         translated = Self.loadVerses(chosen.file)
         precondition(surahs.count == 114 && arabic.count == 114 && translated.count == 114 && juzStarts.count == 30,
