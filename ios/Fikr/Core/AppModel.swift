@@ -237,7 +237,7 @@ final class AppModel: ObservableObject {
         // opens them until midnight. Either way the pause rule (PauseEngine) decides, and a prayer
         // time still pauses apps even inside an unlock window.
         if mode == .gentle && choice == .openApps {
-            shared.unlockUntil = Date().addingTimeInterval(TimeInterval(shared.unlockMinutes * 60))
+            shared.unlockUntil = shared.unlockEnd(from: Date())
         } else {
             shared.unlockUntil = nil
         }
@@ -247,7 +247,43 @@ final class AppModel: ObservableObject {
         isShowingReader = false
     }
 
-    var unlockMinutes: Int { shared.unlockMinutes }
+    /// After reading in Gentle mode, apps open for this long (minutes, or SharedStore.restOfDay).
+    var unlockMinutes: Int {
+        get { shared.unlockMinutes }
+        set { objectWillChange.send(); shared.unlockMinutes = newValue }
+    }
+
+    // MARK: Take a break
+
+    /// Opens the chosen apps until `until` (prayer-time pauses still apply).
+    func takeBreak(until: Date) {
+        shared.unlockUntil = until
+        WakeScheduler.reschedule()
+        PauseEngine.apply(reason: "Break until \(until.formatted(date: .omitted, time: .shortened))")
+        refreshActivePrayer()
+    }
+
+    func takeBreak(hours: Int) {
+        takeBreak(until: Date().addingTimeInterval(TimeInterval(hours * 3600)))
+    }
+
+    func takeBreakUntilTomorrow() {
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
+        takeBreak(until: tomorrow.addingTimeInterval(-60))
+    }
+
+    func endBreak() {
+        shared.unlockUntil = nil
+        WakeScheduler.reschedule()
+        PauseEngine.apply(reason: "Resumed")
+        refreshActivePrayer()
+    }
+
+    var openUntil: Date? {
+        guard let until = shared.unlockUntil, until > Date() else { return nil }
+        return until
+    }
 
     // MARK: Ramadan
 

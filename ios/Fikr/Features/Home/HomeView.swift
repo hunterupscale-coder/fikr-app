@@ -146,6 +146,7 @@ struct HomeView: View {
     private var pausing: some View {
         VStack(alignment: .leading, spacing: 8) {
             Eyebrow(text: "Pausing · \(model.mode.title) mode")
+            Text(model.pauseState.summary).font(TFont.ui(16, weight: .semibold))
             Text(model.mode.summary).font(TFont.ui(15)).foregroundStyle(Color.inkSecondary)
             if !model.isScreenTimeAuthorized {
                 Text("Screen Time access is off, so apps aren't being paused. Turn it on in Settings.")

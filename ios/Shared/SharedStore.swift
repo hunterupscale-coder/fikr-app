@@ -69,12 +69,35 @@ final class SharedStore {
     }
 
     /// Minutes apps stay open after a reflection in Gentle mode (Apple's minimum schedule is 15).
+    /// How long apps open after a reflection (Gentle mode). `restOfDay` (-1) = until midnight.
+    /// Default 30 minutes; never shorter than 15 (Apple's minimum schedule length).
     var unlockMinutes: Int {
         get {
             let value = defaults.integer(forKey: Key.unlockMinutes)
-            return value == 0 ? 15 : max(15, value)
+            if value == 0 { return 30 }
+            return value == Self.restOfDay ? Self.restOfDay : max(15, value)
         }
-        set { defaults.set(max(15, newValue), forKey: Key.unlockMinutes) }
+        set { defaults.set(newValue == Self.restOfDay ? Self.restOfDay : max(15, newValue), forKey: Key.unlockMinutes) }
+    }
+
+    static let restOfDay = -1
+
+    /// When an unlock that starts at `now` should end.
+    func unlockEnd(from now: Date = Date()) -> Date {
+        if unlockMinutes == Self.restOfDay {
+            let calendar = Calendar.current
+            return calendar.date(bySettingHour: 23, minute: 59, second: 0, of: now) ?? now.addingTimeInterval(3600)
+        }
+        return now.addingTimeInterval(TimeInterval(unlockMinutes * 60))
+    }
+
+    static func unlockLabel(_ minutes: Int) -> String {
+        switch minutes {
+        case restOfDay: return "rest of today"
+        case 60: return "1 hour"
+        case 120: return "2 hours"
+        default: return "\(minutes) min"
+        }
     }
 
     /// Days (yyyy-MM-dd) on which the user completed a reflection.

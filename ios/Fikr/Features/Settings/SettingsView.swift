@@ -17,11 +17,34 @@ struct SettingsView: View {
                         ForEach(GateMode.allCases) { Text($0.title).tag($0) }
                     }
                     Text(model.mode.summary).font(.footnote).foregroundStyle(.secondary)
+                    if model.mode == .gentle {
+                        Picker("After reading, open apps for", selection: Binding(
+                            get: { model.unlockMinutes },
+                            set: { model.unlockMinutes = $0 })) {
+                            ForEach([15, 30, 60, 120, SharedStore.restOfDay], id: \.self) {
+                                Text(SharedStore.unlockLabel($0)).tag($0)
+                            }
+                        }
+                    }
                     if !model.isScreenTimeAuthorized {
                         Button("Allow Screen Time access") {
                             Task { _ = await model.requestScreenTimeAuthorization() }
                         }
                     }
+                }
+
+                Section {
+                    if let until = model.openUntil {
+                        LabeledContent("Apps open until", value: until.formatted(date: .omitted, time: .shortened))
+                        Button("Resume Fikr now") { model.endBreak() }
+                    } else {
+                        Button("Take a break for 1 hour") { model.takeBreak(hours: 1) }
+                        Button("Take a break until tomorrow") { model.takeBreakUntilTomorrow() }
+                    }
+                } header: {
+                    Text("Take a break")
+                } footer: {
+                    Text("Opens your chosen apps without reading. Prayer-time pauses still apply.")
                 }
 
                 Section("Prayer times") {
