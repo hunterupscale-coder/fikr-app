@@ -118,3 +118,44 @@ test("absoluteAudioURL handles relative, protocol-relative and http", () => {
   assert.equal(absoluteAudioURL("/a/b.mp3"), "https://verses.quran.com/a/b.mp3");
   assert.equal(absoluteAudioURL("http://x.com/a.mp3"), "https://x.com/a.mp3");
 });
+
+test("falls back to body credentials and default scope, and reports Quran Foundation's reason", async () => {
+  resetTokenCache();
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url.endsWith("/oauth2/token")) {
+      const body = new URLSearchParams(init.body);
+      // Only accepts credentials in the body and no scope.
+      if (!init.headers.Authorization && !body.has("scope") && body.get("client_secret") === "secret-xyz") {
+        return new Response(JSON.stringify({ access_token: "ok", expires_in: 3600 }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: "invalid_client", error_description: "Client authentication failed" }), { status: 401 });
+    }
+    return new Response(JSON.stringify({ recitations: [] }), { status: 200 });
+  };
+  const response = await route(get("/reciters"), env, fetchImpl);
+  assert.equal(response.status, 200);
+  assert.equal(calls.filter((c) => c.url.endsWith("/oauth2/token")).length, 4);
+});
+
+test("when every token attempt fails, the error explains why without the secret", async () => {
+  resetTokenCache();
+  const fetchImpl = async (url) => url.endsWith("/oauth2/token")
+    ? new Response(JSON.stringify({ error: "invalid_client" }), { status: 401 })
+    : new Response("{}", { status: 200 });
+  const response = await route(get("/reciters"), env, fetchImpl);
+  const body = await response.json();
+  assert.equal(response.status, 502);
+  assert.match(body.error, /invalid_client/);
+  assert.match(body.error, /prelive/);
+  assert.ok(!body.error.includes("secret-xyz"));
+});
+
+test("trims stray spaces around pasted credentials", async () => {
+  resetTokenCache();
+  const { fetchImpl, calls } = mockQF();
+  await route(get("/reciters"), { ...env, QF_CLIENT_ID: " client-123 ", QF_CLIENT_SECRET: "secret-xyz\n" }, fetchImpl);
+  const token = calls.find((c) => c.url.endsWith("/oauth2/token"));
+  assert.equal(token.init.headers.Authorization, "Basic " + btoa("client-123:secret-xyz"));
+});

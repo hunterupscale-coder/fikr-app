@@ -8,7 +8,7 @@
 //
 // Secrets (set with `npx wrangler secret put …`, never committed):
 //   QF_CLIENT_ID, QF_CLIENT_SECRET
-// Vars (wrangler.toml): QF_ENV = "prelive" | "production"
+// Vars (wrangler.toml): QF_ENV = "prelive" | "production", optional QF_SCOPE (default "content")
 
 const HOSTS = {
   prelive: { auth: "https://prelive-oauth2.quran.foundation", api: "https://apis-prelive.quran.foundation" },
@@ -30,20 +30,48 @@ export async function getToken(env, fetchImpl = fetch, now = Date.now()) {
   if (tokenCache.token && tokenCache.env === qfEnv && now < tokenCache.expiresAt) return tokenCache.token;
   if (!env.QF_CLIENT_ID || !env.QF_CLIENT_SECRET) throw new HttpError(500, "Server is missing Quran Foundation credentials");
 
-  const response = await fetchImpl(`${hostsFor(env).auth}/oauth2/token`, {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + btoa(`${env.QF_CLIENT_ID}:${env.QF_CLIENT_SECRET}`),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials&scope=content",
-  });
-  if (!response.ok) throw new HttpError(502, `Token request failed (${response.status})`);
-  const data = await response.json();
-  if (!data.access_token) throw new HttpError(502, "Token response had no access_token");
-  const lifetime = Number(data.expires_in) || 3600;
-  tokenCache = { token: data.access_token, expiresAt: now + Math.max(60, lifetime - 60) * 1000, env: qfEnv };
-  return tokenCache.token;
+  const id = String(env.QF_CLIENT_ID).trim();
+  const secret = String(env.QF_CLIENT_SECRET).trim();
+  const scope = env.QF_SCOPE === undefined ? "content" : String(env.QF_SCOPE).trim();
+
+  // Try the documented way first (HTTP Basic + scope), then fall back to credentials in the body
+  // and/or the app's default scopes — different Quran Foundation apps are set up differently.
+  const attempts = [
+    { basic: true, scope },
+    { basic: false, scope },
+    { basic: true, scope: "" },
+    { basic: false, scope: "" },
+  ];
+  const failures = [];
+  for (const attempt of attempts) {
+    const form = new URLSearchParams({ grant_type: "client_credentials" });
+    if (attempt.scope) form.set("scope", attempt.scope);
+    const headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    if (attempt.basic) {
+      headers.Authorization = "Basic " + btoa(`${id}:${secret}`);
+    } else {
+      form.set("client_id", id);
+      form.set("client_secret", secret);
+    }
+
+    const response = await fetchImpl(`${hostsFor(env).auth}/oauth2/token`, { method: "POST", headers, body: form.toString() });
+    if (response.ok) {
+      const data = await response.json();
+      if (!data.access_token) throw new HttpError(502, "Token response had no access_token");
+      const lifetime = Number(data.expires_in) || 3600;
+      tokenCache = { token: data.access_token, expiresAt: now + Math.max(60, lifetime - 60) * 1000, env: qfEnv };
+      return tokenCache.token;
+    }
+
+    // Quran Foundation's own reason (e.g. invalid_client, invalid_scope) — never includes the secret.
+    let reason = "";
+    try {
+      const body = await response.json();
+      reason = [body.error, body.error_description].filter(Boolean).join(": ");
+    } catch { /* not JSON */ }
+    failures.push(`${attempt.basic ? "basic" : "body"}${attempt.scope ? `+scope=${attempt.scope}` : ""} → ${response.status}${reason ? ` ${reason}` : ""}`);
+  }
+  throw new HttpError(502, `Token request failed (${qfEnv}): ${failures.join(" | ")}`);
 }
 
 export function resetTokenCache() {
