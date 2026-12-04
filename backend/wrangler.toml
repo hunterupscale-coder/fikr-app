@@ -5,6 +5,9 @@ compatibility_date = "2025-06-01"
 [vars]
 # "prelive" while testing; switch to "production" once Quran Foundation approves production access.
 QF_ENV = "prelive"
+# Granular permission granted to the Fikr app in the Quran Foundation console
+# (reciters, recitations, audio files). Space-separate to request more, e.g. "content.audio.read content.chapters.read".
+QF_SCOPE = "content.audio.read"
 
 # Secrets (never committed) — set once with:
 #   npx wrangler secret put QF_CLIENT_ID
