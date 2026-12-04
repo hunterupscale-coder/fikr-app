@@ -30,8 +30,9 @@ struct PaywallView: View {
                     Text("The Quran is always free. Plus supports the tools around it.")
                         .font(TFont.serif(30, relativeTo: .largeTitle))
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("**Free forever:** full Quran, translations, daily ayah, pause for your chosen apps")
-                        Text("**Plus:** salah-time pauses, Ramadan mode, recitation audio, deeper tafsir, insights, widgets")
+                        // Keep this list to features that exist. (Gating decision pending — see docs.)
+                        Text("**Free forever:** the full Quran in 11 languages, an ayah with its story, pausing your chosen apps, prayer-time pauses")
+                        Text("**Plus:** Ramadan mode — 30-day khatm, juz goals, iftar & suhoor times — and supports building what's next: recitation audio and Home Screen widgets")
                     }
                     .font(TFont.ui(15))
 
