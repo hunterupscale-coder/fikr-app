@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var store: StoreManager
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -20,6 +21,8 @@ struct RootView: View {
             }
             .environmentObject(model)
         }
+        .onAppear { model.setPlus(store.hasPlus) }
+        .onChange(of: store.hasPlus) { model.setPlus($0) }
         .onReceive(NotificationCenter.default.publisher(for: .fikrOpenReader)) { _ in
             if model.isOnboarded { model.openReaderIfRequested() }
         }

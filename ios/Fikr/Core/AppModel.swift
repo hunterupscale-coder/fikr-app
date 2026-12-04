@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import FamilyControls
 import UserNotifications
+import WidgetKit
 
 /// Central app state. Settings live in the shared App Group so the extensions can read them.
 @MainActor
@@ -84,6 +85,36 @@ final class AppModel: ObservableObject {
     @Published private(set) var khatmsCompleted: Int {
         didSet { local.set(khatmsCompleted, forKey: "khatmsCompleted") }
     }
+    /// Fikr Plus entitlement (from StoreManager via RootView).
+    @Published private(set) var hasPlus = WidgetSnapshot.hasPlus
+    #if DEBUG
+    /// Testing only (Debug builds from Xcode): behave as if Plus were active.
+    @Published var debugPretendPlus = UserDefaults.standard.bool(forKey: "debugPretendPlus") {
+        didSet { UserDefaults.standard.set(debugPretendPlus, forKey: "debugPretendPlus"); plusDidChange() }
+    }
+    #endif
+
+    /// Plus features unlocked (real purchase, or the Debug testing switch).
+    var isPlus: Bool {
+        #if DEBUG
+        return hasPlus || debugPretendPlus
+        #else
+        return hasPlus
+        #endif
+    }
+
+    func setPlus(_ value: Bool) {
+        guard value != hasPlus else { return }
+        hasPlus = value
+        plusDidChange()
+    }
+
+    private func plusDidChange() {
+        WidgetSnapshot.hasPlus = isPlus
+        WidgetCenter.shared.reloadAllTimelines()
+        refreshTodayReference()
+    }
+
     /// The prayer whose pause is active now (mirrors the shared store, which the extension updates).
     @Published private(set) var activePrayer: Salah?
     /// What the pause rule says right now (shown in Settings › Pause diagnostics).
@@ -144,11 +175,18 @@ final class AppModel: ObservableObject {
     var khatmProgress: Double { QuranContent.shared.progress(of: khatmPosition) }
 
     func refreshTodayReference() {
+        let portion = todayPortion
         if isRamadanModeActive, let day = ramadanStatus.day {
-            shared.todayReference = "Ramadan \(day) · \(todayPortion.reference)"
+            shared.todayReference = "Ramadan \(day) · \(portion.reference)"
         } else {
-            shared.todayReference = todayPortion.reference
+            shared.todayReference = portion.reference
         }
+        let snapshot = WidgetSnapshot(
+            reference: portion.reference,
+            arabic: portion.ayat.prefix(2).map(\.arabic).joined(separator: " "),
+            translation: portion.ayat.prefix(2).map(\.translation).joined(separator: " "),
+            takeaway: portion.insight?.takeaway)
+        if snapshot.save() { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     // MARK: Stats (all on-device)
@@ -237,7 +275,7 @@ final class AppModel: ObservableObject {
         // opens them until midnight. Either way the pause rule (PauseEngine) decides, and a prayer
         // time still pauses apps even inside an unlock window.
         if mode == .gentle && choice == .openApps {
-            shared.unlockUntil = shared.unlockEnd(from: Date())
+            shared.unlockUntil = shared.unlockEnd(from: Date(), minutes: effectiveUnlockMinutes)
         } else {
             shared.unlockUntil = nil
         }
@@ -245,6 +283,16 @@ final class AppModel: ObservableObject {
         PauseEngine.apply(reason: "Reading finished")
         refreshActivePrayer()
         isShowingReader = false
+    }
+
+    /// Free: up to 30 minutes after reading. Plus: 1 h, 2 h, rest of day.
+    static let freeUnlockOptions = [15, 30]
+    static func isPlusUnlock(_ minutes: Int) -> Bool { minutes == SharedStore.restOfDay || minutes > 30 }
+
+    /// The unlock length actually applied (a Plus choice falls back to 30 min without Plus).
+    var effectiveUnlockMinutes: Int {
+        let chosen = shared.unlockMinutes
+        return !isPlus && Self.isPlusUnlock(chosen) ? 30 : chosen
     }
 
     /// After reading in Gentle mode, apps open for this long (minutes, or SharedStore.restOfDay).
@@ -289,12 +337,20 @@ final class AppModel: ObservableObject {
 
     var ramadanStatus: RamadanStatus { RamadanCalendar.status(hijriOffset: hijriOffset) }
 
+    /// Ramadan mode is a Plus feature.
     var isRamadanModeActive: Bool {
+        guard isPlus else { return false }
         switch ramadanSetting {
         case .on: return true
         case .off: return false
         case .automatic: return ramadanStatus.isRamadan
         }
+    }
+
+    /// Ramadan (or the 60 days before it) without Plus: Home shows an invitation instead.
+    var shouldOfferRamadanPlus: Bool {
+        guard !isPlus, ramadanSetting != .off else { return false }
+        return ramadanStatus.isRamadan || (ramadanStatus.daysUntil ?? 999) <= 60
     }
 
     var isRamadanKhatmActive: Bool { isRamadanModeActive && ramadanKhatm }

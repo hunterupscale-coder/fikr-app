@@ -71,6 +71,7 @@ targets:
       - package: Adhan
       - package: RevenueCat
         product: RevenueCat
+      - target: FikrWidget
       - target: ShieldConfiguration
       - target: ShieldAction
       - target: DeviceActivityMonitor
@@ -143,3 +144,27 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.DeviceActivityMonitor
+
+  FikrWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FikrWidget
+      - path: Shared/AppGroup.swift
+      - path: Shared/WidgetSnapshot.swift
+      - path: Fikr/Resources/Fonts/AmiriQuran-Regular.ttf
+        buildPhase: resources
+    info:
+      path: FikrWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Fikr
+        UIAppFonts: [AmiriQuran-Regular.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FikrWidget/FikrWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.fikrapp.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.Widget

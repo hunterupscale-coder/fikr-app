@@ -19,10 +19,16 @@ struct SettingsView: View {
                     Text(model.mode.summary).font(.footnote).foregroundStyle(.secondary)
                     if model.mode == .gentle {
                         Picker("After reading, open apps for", selection: Binding(
-                            get: { model.unlockMinutes },
-                            set: { model.unlockMinutes = $0 })) {
+                            get: { model.effectiveUnlockMinutes },
+                            set: { minutes in
+                                if AppModel.isPlusUnlock(minutes) && !model.isPlus {
+                                    isShowingPaywall = true
+                                } else {
+                                    model.unlockMinutes = minutes
+                                }
+                            })) {
                             ForEach([15, 30, 60, 120, SharedStore.restOfDay], id: \.self) {
-                                Text(SharedStore.unlockLabel($0)).tag($0)
+                                Text(SharedStore.unlockLabel($0) + (AppModel.isPlusUnlock($0) && !model.isPlus ? " · Plus" : "")).tag($0)
                             }
                         }
                     }
@@ -38,8 +44,12 @@ struct SettingsView: View {
                         LabeledContent("Apps open until", value: until.formatted(date: .omitted, time: .shortened))
                         Button("Resume Fikr now") { model.endBreak() }
                     } else {
-                        Button("Take a break for 1 hour") { model.takeBreak(hours: 1) }
-                        Button("Take a break until tomorrow") { model.takeBreakUntilTomorrow() }
+                        Button("Take a break for 1 hour" + (model.isPlus ? "" : " · Plus")) {
+                            if model.isPlus { model.takeBreak(hours: 1) } else { isShowingPaywall = true }
+                        }
+                        Button("Take a break until tomorrow" + (model.isPlus ? "" : " · Plus")) {
+                            if model.isPlus { model.takeBreakUntilTomorrow() } else { isShowingPaywall = true }
+                        }
                     }
                 } header: {
                     Text("Take a break")
@@ -85,6 +95,9 @@ struct SettingsView: View {
                     } else {
                         Button("See Plus") { isShowingPaywall = true }
                     }
+                    #if DEBUG
+                    Toggle("Pretend Plus (testing only)", isOn: $model.debugPretendPlus)
+                    #endif
                 }
 
                 Section {

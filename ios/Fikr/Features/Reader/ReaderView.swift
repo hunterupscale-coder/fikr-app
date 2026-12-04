@@ -143,7 +143,7 @@ struct ReaderView: View {
 
     private var continueTitle: String {
         model.mode == .gentle
-            ? "Continue to my apps · \(SharedStore.unlockLabel(model.unlockMinutes))"
+            ? "Continue to my apps · \(SharedStore.unlockLabel(model.effectiveUnlockMinutes))"
             : "Open my apps for today"
     }
 }

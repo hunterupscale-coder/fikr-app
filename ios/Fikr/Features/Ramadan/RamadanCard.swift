@@ -5,12 +5,43 @@ import SwiftUI
 struct RamadanCard: View {
     @EnvironmentObject private var model: AppModel
 
+    @State private var isShowingPaywall = false
+
     var body: some View {
-        if model.isRamadanModeActive {
-            during
-        } else if model.ramadanSetting != .off, let days = model.ramadanStatus.daysUntil, days <= 60 {
-            before(days: days)
+        Group {
+            if model.isRamadanModeActive {
+                during
+            } else if model.shouldOfferRamadanPlus {
+                plusInvitation
+            } else if model.ramadanSetting != .off, let days = model.ramadanStatus.daysUntil, days <= 60 {
+                before(days: days)
+            }
         }
+        .sheet(isPresented: $isShowingPaywall) {
+            PaywallView(context: .settings) { isShowingPaywall = false }
+        }
+    }
+
+    /// Ramadan mode is part of Plus.
+    private var plusInvitation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Eyebrow(text: model.ramadanStatus.isRamadan
+                    ? "Ramadan Mubarak · Day \(model.ramadanStatus.day ?? 1)"
+                    : "Ramadan in \(model.ramadanStatus.daysUntil ?? 0) days", color: .gold)
+            Text("Ramadan mode: a 30-day khatm with a juz a day, iftar and suhoor times, and the last ten nights.")
+                .font(TFont.ui(15))
+            Button { isShowingPaywall = true } label: {
+                Text("Unlock with Fikr Plus")
+                    .font(TFont.ui(15, weight: .semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(Color.midnight)
+                    .background(Color.gold, in: Capsule())
+            }
+        }
+        .foregroundStyle(Color.cream)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.midnight, in: RoundedRectangle(cornerRadius: 24))
     }
 
     // MARK: During Ramadan

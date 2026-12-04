@@ -1,10 +1,6 @@
 import Foundation
 import FamilyControls
 
-/// Shared App Group identifier. Must match the entitlements of the app and all extensions.
-enum AppGroup {
-    static let id = "group.com.fikrapp.app"
-}
 
 /// How strict the daily pause is.
 enum GateMode: String, Codable, CaseIterable, Identifiable {
@@ -83,7 +79,8 @@ final class SharedStore {
     static let restOfDay = -1
 
     /// When an unlock that starts at `now` should end.
-    func unlockEnd(from now: Date = Date()) -> Date {
+    func unlockEnd(from now: Date = Date(), minutes: Int? = nil) -> Date {
+        let unlockMinutes = minutes ?? self.unlockMinutes
         if unlockMinutes == Self.restOfDay {
             let calendar = Calendar.current
             return calendar.date(bySettingHour: 23, minute: 59, second: 0, of: now) ?? now.addingTimeInterval(3600)
