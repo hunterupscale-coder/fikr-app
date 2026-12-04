@@ -66,6 +66,7 @@ export async function getToken(env, fetchImpl = fetch, now = Date.now()) {
         env: qfEnv,
         method: `${attempt.basic ? "basic" : "body"}${attempt.scope ? `+scope=${attempt.scope}` : "+default scope"}`,
         grantedScope: data.scope || null,
+        earlierAttempts: failures.slice(),
       };
       return tokenCache.token;
     }
@@ -159,7 +160,8 @@ export async function diagnostics(env, fetchImpl = fetch) {
   try {
     resetTokenCache();
     await getToken(env, fetchImpl);
-    result.token = { ok: true, method: tokenCache.method, grantedScope: tokenCache.grantedScope };
+    result.token = { ok: true, method: tokenCache.method, grantedScope: tokenCache.grantedScope,
+                     refusedAttempts: tokenCache.earlierAttempts || [] };
   } catch (error) {
     result.token = { ok: false, error: error.message };
     return result;
