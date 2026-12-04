@@ -28,7 +28,8 @@ enum Salah: String, CaseIterable, Codable, Identifiable {
 /// Prayer-time pause settings, shared with the extensions. Location is stored rounded
 /// to about 1 km and never leaves the device; prayer times are calculated on the phone.
 struct PrayerSettings: Codable, Equatable {
-    var isEnabled = false
+    /// On by default: apps pause at each prayer time once a location is set.
+    var isEnabled = true
     var latitude: Double?
     var longitude: Double?
     /// Adhan `CalculationMethod` raw value.
