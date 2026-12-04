@@ -28,7 +28,7 @@ settings:
     REVENUECAT_API_KEY: ""
     # Fikr API server (backend/, Cloudflare Worker), e.g. https://fikr-api.<you>.workers.dev
     # Empty = recitation audio hidden.
-    FIKR_API_URL: ""
+    FIKR_API_URL: "https://fikr-api.fikrapp.workers.dev"
     TARGETED_DEVICE_FAMILY: "1"
   configs:
     Debug:
