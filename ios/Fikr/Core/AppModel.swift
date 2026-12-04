@@ -53,6 +53,14 @@ final class AppModel: ObservableObject {
             refreshActivePrayer()
         }
     }
+    /// Chosen reciter (Quran Foundation recitation id).
+    @Published var reciterID: Int {
+        didSet { local.set(reciterID, forKey: "reciterID") }
+    }
+
+    /// Recitation audio is a Plus feature and needs the Fikr API server to be configured.
+    var isAudioAvailable: Bool { RecitationService.shared.isConfigured }
+
     /// Translation shown under the Arabic (defaults to the phone's language when available).
     @Published var translationCode: String {
         didSet {
@@ -132,6 +140,8 @@ final class AppModel: ObservableObject {
         selection = SharedStore.shared.selection
         prayerSettings = SharedStore.shared.prayerSettings
         translationCode = QuranContent.shared.translation.code
+        let savedReciter = local.integer(forKey: "reciterID")
+        reciterID = savedReciter == 0 ? RecitationService.defaultReciterID : savedReciter
         ramadanSetting = RamadanModeSetting(rawValue: local.string(forKey: "ramadanSetting") ?? "") ?? .automatic
         hijriOffset = local.integer(forKey: "hijriOffset")
         ramadanKhatm = local.object(forKey: "ramadanKhatm") as? Bool ?? true

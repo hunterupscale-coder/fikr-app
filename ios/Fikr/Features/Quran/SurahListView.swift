@@ -61,47 +61,96 @@ struct SurahReaderView: View {
     let surah: Surah
 
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var player = AudioPlayer.shared
     /// Loaded once per surah/translation, not on every redraw.
     @State private var ayat: [Ayah] = []
+    @State private var isShowingPaywall = false
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 22) {
-                VStack(spacing: 6) {
-                    Text(surah.arabicName).font(TFont.quran(30))
-                    Text("\(surah.englishName) · \(surah.ayahCount) ayat · \(surah.revelation)")
-                        .font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
-                }
-                .frame(maxWidth: .infinity)
-
-                if surah.opensWithBasmala { BasmalaHeading() }
-
-                if ayat.isEmpty {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-                }
-
-                ForEach(ayat) { ayah in
-                    VStack(alignment: .leading, spacing: 22) {
-                        AyahRow(ayah: ayah, arabicSize: 26)
-                        Divider().overlay(Color.line)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    VStack(spacing: 6) {
+                        Text(surah.arabicName).font(TFont.quran(30))
+                        Text("\(surah.englishName) · \(surah.ayahCount) ayat · \(surah.revelation)")
+                            .font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
                     }
-                }
+                    .frame(maxWidth: .infinity)
 
-                Text("Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: \(QuranContent.shared.translation.translator).")
-                    .font(TFont.ui(12)).foregroundStyle(Color.inkSecondary)
+                    if let message = player.errorMessage {
+                        Text(message).font(TFont.ui(14)).foregroundStyle(Color.amberText)
+                    }
+
+                    if surah.opensWithBasmala { BasmalaHeading() }
+
+                    if ayat.isEmpty {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    }
+
+                    ForEach(ayat) { ayah in
+                        VStack(alignment: .leading, spacing: 22) {
+                            AyahRow(ayah: ayah, arabicSize: 26,
+                                    isCurrent: player.isCurrent(surah: surah.number, ayah: ayah.number),
+                                    onPlay: model.isAudioAvailable ? { play(from: ayah.number) } : nil)
+                            Divider().overlay(Color.line)
+                        }
+                        .id(ayah.number)
+                    }
+
+                    Text("Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: \(QuranContent.shared.translation.translator)." + (model.isAudioAvailable ? " Recitation: Quran Foundation." : ""))
+                        .font(TFont.ui(12)).foregroundStyle(Color.inkSecondary)
+                }
+                .padding(24)
             }
-            .padding(24)
+            // Keep the ayah being recited on screen.
+            .onChange(of: player.currentKey) { key in
+                guard let key, key.hasPrefix("\(surah.number):"),
+                      let ayah = Int(key.split(separator: ":").last ?? "") else { return }
+                withAnimation { proxy.scrollTo(ayah, anchor: .center) }
+            }
         }
         .background(Color.parchment.ignoresSafeArea())
         .foregroundStyle(Color.ink)
         .navigationTitle(surah.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) { TranslationMenu() }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                if model.isAudioAvailable { playButton }
+                TranslationMenu()
+            }
+        }
+        .sheet(isPresented: $isShowingPaywall) {
+            PaywallView(context: .settings) { isShowingPaywall = false }
         }
         .task(id: "\(surah.number)-\(model.translationCode)") {
             ayat = QuranContent.shared.ayat(surah: surah.number, from: 1, to: surah.ayahCount)
         }
+        .onDisappear { player.stop() }
+    }
+
+    @ViewBuilder
+    private var playButton: some View {
+        if player.isLoading {
+            ProgressView()
+        } else {
+            Button {
+                if player.isPlaying {
+                    player.pause()
+                } else if player.hasSession, player.currentKey?.hasPrefix("\(surah.number):") == true {
+                    player.resume()
+                } else {
+                    play(from: 1)
+                }
+            } label: {
+                Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+            }
+            .accessibilityLabel(player.isPlaying ? "Pause recitation" : "Play recitation")
+        }
+    }
+
+    private func play(from ayah: Int) {
+        guard model.isPlus else { isShowingPaywall = true; return }
+        Task { await player.play(surah: surah.number, from: ayah, recitation: model.reciterID) }
     }
 }
 

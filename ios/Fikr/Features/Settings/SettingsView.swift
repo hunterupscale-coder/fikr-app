@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isPickerPresented = false
     @State private var isShowingPaywall = false
+    @ObservedObject private var recitations = RecitationService.shared
 
     var body: some View {
         NavigationStack {
@@ -79,6 +80,15 @@ struct SettingsView: View {
                             Text("\(t.nativeName) · \(t.translator)").tag(t.code)
                         }
                     }
+                    if model.isAudioAvailable {
+                        if recitations.reciters.isEmpty {
+                            LabeledContent("Reciter", value: recitations.lastError ?? "Loading…")
+                        } else {
+                            Picker("Reciter", selection: $model.reciterID) {
+                                ForEach(recitations.reciters) { Text($0.title).tag($0.id) }
+                            }
+                        }
+                    }
                     Picker("Each pause brings", selection: $model.readingPlan) {
                         ForEach(ReadingPlan.allCases) { Text($0.title).tag($0) }
                     }
@@ -120,6 +130,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .task { await recitations.loadReciters() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }

@@ -162,9 +162,23 @@ struct AyahRow: View {
     let ayah: Ayah
     var surface: Surface = .day
     var arabicSize: CGFloat = 28
+    /// Highlighted while this ayah is being recited.
+    var isCurrent = false
+    /// Shows a play button that starts recitation from this ayah.
+    var onPlay: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let onPlay {
+                Button(action: onPlay) {
+                    Image(systemName: isCurrent ? "speaker.wave.2.fill" : "play.circle")
+                        .font(.title3)
+                        .foregroundStyle(surface.accent)
+                        .frame(width: 44, height: 32, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Play from ayah \(ayah.number)")
+            }
             Text("\(ayah.arabic) ﴿\(Self.arabicDigits(ayah.number))﴾")
                 .font(TFont.quran(arabicSize))
                 .lineSpacing(arabicSize * 0.6)
@@ -183,7 +197,10 @@ struct AyahRow: View {
             // Urdu, Persian and Arabic translations: number on the right, text aligned right.
             .environment(\.layoutDirection, ayah.translationIsRTL ? .rightToLeft : .leftToRight)
         }
-        .accessibilityElement(children: .combine)
+        .padding(isCurrent ? 12 : 0)
+        .background(isCurrent ? surface.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 14))
+        .animation(.easeInOut(duration: 0.2), value: isCurrent)
+        .accessibilityElement(children: onPlay == nil ? .combine : .contain)
     }
 
     static func arabicDigits(_ n: Int) -> String {

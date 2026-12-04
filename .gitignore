@@ -17,3 +17,8 @@ node_modules/
 
 # XcodeGen output (regenerate with `xcodegen generate`)
 ios/*.xcodeproj/
+
+# Cloudflare Worker local state
+backend/.wrangler/
+backend/node_modules/
+backend/.dev.vars

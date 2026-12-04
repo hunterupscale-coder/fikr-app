@@ -16,6 +16,8 @@ struct ReaderView: View {
     let onClose: () -> Void
 
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var player = AudioPlayer.shared
+    @State private var isShowingPaywall = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var secondsRead = 0
     @State private var reachedEnd = false
@@ -36,6 +38,10 @@ struct ReaderView: View {
             }
         }
         .foregroundStyle(surface.text)
+        .sheet(isPresented: $isShowingPaywall) {
+            PaywallView(context: .settings) { isShowingPaywall = false }
+        }
+        .onDisappear { player.stop() }
         .onReceive(timer) { _ in
             if scenePhase == .active && !isReflecting { secondsRead += 1 }
         }
@@ -72,6 +78,10 @@ struct ReaderView: View {
                     }
                     AyahBlock(portion: portion, surface: surface, arabicSize: 30)
 
+                    if model.isAudioAvailable && context == .gate {
+                        listenButton
+                    }
+
                     if let insight = portion.insight {
                         InsightSections(insight: insight, surface: surface)
                     }
@@ -102,6 +112,33 @@ struct ReaderView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
         }
+    }
+
+    /// Recite this passage (Plus).
+    private var listenButton: some View {
+        Button {
+            if player.isPlaying {
+                player.pause()
+            } else if !model.isPlus {
+                isShowingPaywall = true
+            } else if let first = portion.ayat.first?.number {
+                Task {
+                    await player.play(surah: portion.surah.number, from: first,
+                                      to: portion.ayat.last?.number, recitation: model.reciterID)
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                if player.isLoading { ProgressView() } else {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                }
+                Text(player.isPlaying ? "Pause recitation" : "Listen" + (model.isPlus ? "" : " · Plus"))
+                    .font(TFont.ui(15, weight: .semibold))
+            }
+            .foregroundStyle(surface.accent)
+            .frame(minHeight: 44)
+        }
+        .accessibilityLabel(player.isPlaying ? "Pause recitation" : "Listen to this passage")
     }
 
     private var progress: CGFloat {

@@ -1,0 +1,11 @@
+name = "fikr-api"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+# "prelive" while testing; switch to "production" once Quran Foundation approves production access.
+QF_ENV = "prelive"
+
+# Secrets (never committed) — set once with:
+#   npx wrangler secret put QF_CLIENT_ID
+#   npx wrangler secret put QF_CLIENT_SECRET

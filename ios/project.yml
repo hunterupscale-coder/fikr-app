@@ -26,6 +26,9 @@ settings:
     # RevenueCat public SDK keys (public by design; safe to commit). Empty = plain StoreKit 2.
     # Release must use the Apple key (appl_...) — never ship the Test Store key (test_...).
     REVENUECAT_API_KEY: ""
+    # Fikr API server (backend/, Cloudflare Worker), e.g. https://fikr-api.<you>.workers.dev
+    # Empty = recitation audio hidden.
+    FIKR_API_URL: ""
     TARGETED_DEVICE_FAMILY: "1"
   configs:
     Debug:
@@ -46,6 +49,8 @@ targets:
       properties:
         CFBundleDisplayName: Fikr
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
+        FikrAPIURL: $(FIKR_API_URL)
+        UIBackgroundModes: [audio]
         UILaunchScreen:
           UIColorName: Parchment
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

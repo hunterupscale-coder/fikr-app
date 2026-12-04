@@ -13,7 +13,7 @@
 ```
 ios/        Swift + SwiftUI app with Screen Time extensions — see ios/README.md (in progress)
 android/    Kotlin + Jetpack Compose app
-backend/    Small Cloudflare Worker (Quran Foundation API token proxy)
+backend/    Fikr API: Cloudflare Worker that keeps the Quran Foundation secret off the phone (see backend/README.md)
 content/    Quran text (Tanzil) + licensed translations
 docs/       Research and plans
 ```
