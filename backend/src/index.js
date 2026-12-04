@@ -3,6 +3,7 @@
 // caches the answers at the edge for a day (Quran Foundation allows storing content up to a week).
 //
 //   GET /health                       → { ok: true, env }
+//   GET /diag                         → which login worked, granted scopes, sample endpoint statuses
 //   GET /reciters                     → { reciters: [{ id, name, style }] }
 //   GET /audio/:recitationId/:surah   → { recitationId, surah, audio: [{ verse, url }] }
 //
@@ -19,7 +20,7 @@ const AUDIO_BASE = "https://verses.quran.com/";
 const CACHE_SECONDS = 86_400;
 
 // One token per Worker isolate, refreshed a minute before it expires.
-let tokenCache = { token: null, expiresAt: 0, env: null };
+let tokenCache = { token: null, expiresAt: 0, env: null, method: null, grantedScope: null };
 
 export function hostsFor(env) {
   return HOSTS[env.QF_ENV] || HOSTS.prelive;
@@ -59,7 +60,13 @@ export async function getToken(env, fetchImpl = fetch, now = Date.now()) {
       const data = await response.json();
       if (!data.access_token) throw new HttpError(502, "Token response had no access_token");
       const lifetime = Number(data.expires_in) || 3600;
-      tokenCache = { token: data.access_token, expiresAt: now + Math.max(60, lifetime - 60) * 1000, env: qfEnv };
+      tokenCache = {
+        token: data.access_token,
+        expiresAt: now + Math.max(60, lifetime - 60) * 1000,
+        env: qfEnv,
+        method: `${attempt.basic ? "basic" : "body"}${attempt.scope ? `+scope=${attempt.scope}` : "+default scope"}`,
+        grantedScope: data.scope || null,
+      };
       return tokenCache.token;
     }
 
@@ -75,7 +82,22 @@ export async function getToken(env, fetchImpl = fetch, now = Date.now()) {
 }
 
 export function resetTokenCache() {
-  tokenCache = { token: null, expiresAt: 0, env: null };
+  tokenCache = { token: null, expiresAt: 0, env: null, method: null, grantedScope: null };
+}
+
+/** Quran Foundation's explanation of an error response (no secrets involved). */
+async function reasonOf(response) {
+  try {
+    const text = await response.text();
+    try {
+      const body = JSON.parse(text);
+      return [body.error, body.message, body.error_description, body.type].filter((v) => typeof v === "string").join(": ") || text.slice(0, 200);
+    } catch {
+      return text.slice(0, 200);
+    }
+  } catch {
+    return "";
+  }
 }
 
 /** GET a Content API path, retrying once with a fresh token on 401. */
@@ -83,13 +105,16 @@ export async function contentGet(env, path, fetchImpl = fetch) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await getToken(env, fetchImpl);
     const response = await fetchImpl(`${hostsFor(env).api}/content/api/v4${path}`, {
-      headers: { "x-auth-token": token, "x-client-id": env.QF_CLIENT_ID, Accept: "application/json" },
+      headers: { "x-auth-token": token, "x-client-id": String(env.QF_CLIENT_ID).trim(), Accept: "application/json" },
     });
     if (response.status === 401 && attempt === 0) {
       resetTokenCache();
       continue;
     }
-    if (!response.ok) throw new HttpError(502, `Quran Foundation returned ${response.status} for ${path}`);
+    if (!response.ok) {
+      const reason = await reasonOf(response);
+      throw new HttpError(502, `Quran Foundation returned ${response.status} for ${path}${reason ? ` — ${reason}` : ""}`);
+    }
     return response.json();
   }
   throw new HttpError(502, "Unauthorized after token refresh");
@@ -128,6 +153,32 @@ export async function chapterAudio(env, recitationId, surah, fetchImpl = fetch) 
   return { recitationId, surah, audio };
 }
 
+/** Safe diagnostics: which login worked, granted scopes, and how sample endpoints respond. */
+export async function diagnostics(env, fetchImpl = fetch) {
+  const result = { env: env.QF_ENV || "prelive", hasClientId: !!env.QF_CLIENT_ID, hasClientSecret: !!env.QF_CLIENT_SECRET };
+  try {
+    resetTokenCache();
+    await getToken(env, fetchImpl);
+    result.token = { ok: true, method: tokenCache.method, grantedScope: tokenCache.grantedScope };
+  } catch (error) {
+    result.token = { ok: false, error: error.message };
+    return result;
+  }
+  const probes = {
+    chapters: "/chapters?language=en",
+    recitations: "/resources/recitations?language=en",
+    audioByChapter: "/recitations/7/by_chapter/1?per_page=1",
+  };
+  result.endpoints = {};
+  for (const [name, path] of Object.entries(probes)) {
+    const response = await fetchImpl(`${hostsFor(env).api}/content/api/v4${path}`, {
+      headers: { "x-auth-token": tokenCache.token, "x-client-id": String(env.QF_CLIENT_ID).trim(), Accept: "application/json" },
+    });
+    result.endpoints[name] = response.ok ? { status: response.status } : { status: response.status, reason: await reasonOf(response) };
+  }
+  return result;
+}
+
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -152,6 +203,7 @@ export async function route(request, env, fetchImpl = fetch) {
   const parts = url.pathname.split("/").filter(Boolean);
   try {
     if (parts.length === 1 && parts[0] === "health") return json({ ok: true, env: env.QF_ENV || "prelive" });
+    if (parts.length === 1 && parts[0] === "diag") return json(await diagnostics(env, fetchImpl));
     if (parts.length === 1 && parts[0] === "reciters") return json(await reciters(env, fetchImpl), 200, CACHE_SECONDS);
     if (parts.length === 3 && parts[0] === "audio") {
       const recitationId = Number(parts[1]);

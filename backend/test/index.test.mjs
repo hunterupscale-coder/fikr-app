@@ -159,3 +159,28 @@ test("trims stray spaces around pasted credentials", async () => {
   const token = calls.find((c) => c.url.endsWith("/oauth2/token"));
   assert.equal(token.init.headers.Authorization, "Basic " + btoa("client-123:secret-xyz"));
 });
+
+test("diag reports token method, scopes and endpoint reasons without secrets", async () => {
+  resetTokenCache();
+  const fetchImpl = async (url) => {
+    if (url.endsWith("/oauth2/token")) return new Response(JSON.stringify({ access_token: "t", expires_in: 3600, scope: "content.quran.read" }), { status: 200 });
+    if (url.includes("/chapters")) return new Response("{}", { status: 200 });
+    return new Response(JSON.stringify({ message: "Insufficient scope", type: "forbidden" }), { status: 403 });
+  };
+  const body = await (await route(get("/diag"), env, fetchImpl)).json();
+  assert.equal(body.token.ok, true);
+  assert.equal(body.token.grantedScope, "content.quran.read");
+  assert.equal(body.endpoints.chapters.status, 200);
+  assert.equal(body.endpoints.recitations.status, 403);
+  assert.match(body.endpoints.recitations.reason, /Insufficient scope/);
+  assert.ok(!JSON.stringify(body).includes("secret-xyz"));
+});
+
+test("403 errors include Quran Foundation's reason", async () => {
+  resetTokenCache();
+  const fetchImpl = async (url) => url.endsWith("/oauth2/token")
+    ? new Response(JSON.stringify({ access_token: "t", expires_in: 3600 }), { status: 200 })
+    : new Response(JSON.stringify({ message: "Forbidden resource" }), { status: 403 });
+  const body = await (await route(get("/reciters"), env, fetchImpl)).json();
+  assert.match(body.error, /403 .* Forbidden resource/);
+});
