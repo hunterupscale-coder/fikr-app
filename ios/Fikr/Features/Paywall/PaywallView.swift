@@ -126,7 +126,7 @@ struct PaywallView: View {
 
 enum AppConfig {
     // TODO: replace with your real support address before release.
-    static let supportEmail = "support@example.com"
+    static let supportEmail = "hello@jiqmedia.com"
     static var freePlusRequestURL: URL {
         URL(string: "mailto:\(supportEmail)?subject=Free%20Fikr%20Plus%20request")!
     }
