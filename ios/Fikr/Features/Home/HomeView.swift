@@ -27,6 +27,7 @@ struct HomeView: View {
                     todayCard
                     KahfCard()
                     StreakCard()
+                    SupportCard()
                     ChallengeCard()
                     PrayerCard()
                     if model.readingPlan == .khatm && !model.isRamadanKhatmActive { khatmProgress }
