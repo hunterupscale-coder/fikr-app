@@ -46,6 +46,12 @@ final class ChallengeEngineTests: XCTestCase {
         XCTAssertEqual(p.read, 2)
     }
 
+    func testComebackIsSevenDaysFromToday() {
+        XCTAssertEqual(enrollment(.comeback).end, "2026-03-07")
+        let today = date("2026-05-02")
+        XCTAssertEqual(ChallengeEngine.offer(.comeback, today: today, offset: 0), "2026-05-02")
+    }
+
     func testFortyLength() {
         XCTAssertEqual(enrollment(.forty).end, "2026-04-09")
     }

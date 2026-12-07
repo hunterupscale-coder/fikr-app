@@ -125,6 +125,9 @@ struct FikrWidgets: WidgetBundle {
     var body: some Widget {
         StreakWidget()
         FikrWidget()
+        if #available(iOSApplicationExtension 16.1, *) {
+            RamadanLiveActivity()
+        }
     }
 }
 

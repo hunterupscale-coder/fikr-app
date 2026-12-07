@@ -93,6 +93,8 @@ struct SurahReaderView: View {
     @State private var seenAyat: Set<Int> = []
     @State private var secondsHere = 0
     @State private var hasCounted = false
+    /// Ayat already logged when the reading counted; the rest are logged on leaving.
+    @State private var countedAyat = 0
     @State private var countedToast: String?
     /// Ayat currently laid out on screen; the first one is where the reader is.
     @State private var visibleAyat: Set<Int> = []
@@ -191,6 +193,10 @@ struct SurahReaderView: View {
         .onDisappear {
             player.stop()
             savePosition()
+            if hasCounted, seenAyat.count > countedAyat {
+                model.recordSurahExtra(ayat: seenAyat.count - countedAyat, seconds: 0)
+                countedAyat = seenAyat.count
+            }
         }
         .onReceive(timer) { _ in
             guard scenePhase == .active, !hasCounted else { return }
@@ -222,6 +228,7 @@ struct SurahReaderView: View {
         let needed = min(AppModel.minimumSurahAyat, surah.ayahCount)
         guard !hasCounted, seenAyat.count >= needed, secondsHere >= Self.minimumSeconds else { return }
         hasCounted = true
+        countedAyat = seenAyat.count
         let wasRead = model.streak.isTodayRead
         model.recordSurahReading(ayat: seenAyat.count, seconds: secondsHere)
         guard !wasRead else { return }

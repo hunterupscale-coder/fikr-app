@@ -12,7 +12,7 @@ extension AppModel {
 
     /// Challenges that can be joined today, with the day each would start.
     var offeredChallenges: [(kind: ChallengeKind, start: String)] {
-        ChallengeKind.allCases.compactMap { kind in
+        ChallengeKind.allCases.filter { $0 != .comeback }.compactMap { kind in
             guard let start = ChallengeEngine.offer(kind, today: Date(), offset: hijriOffset) else { return nil }
             // One of each at a time, and a seasonal one only once a season.
             if challenges.contains(where: { $0.kind == kind && ($0.finishedOn == nil || $0.start == start) }) { return nil }
@@ -33,8 +33,10 @@ extension AppModel {
     }
 
     func join(_ kind: ChallengeKind) {
-        guard let start = offeredChallenges.first(where: { $0.kind == kind })?.start else { return }
+        guard !activeChallenges.contains(where: { $0.kind == kind }),
+              let start = ChallengeEngine.offer(kind, today: Date(), offset: hijriOffset) else { return }
         challenges.append(ChallengeEnrollment(kind: kind, start: start, joinedOn: DayKey.today()))
+        Analytics.signal("Challenge.joined", ["kind": kind.rawValue])
         UISelectionFeedbackGenerator().selectionChanged()
         evaluateChallenges()
     }
@@ -65,6 +67,8 @@ extension AppModel {
                                                question: p.isComplete ? "Challenge complete" : "Challenge ended",
                                                answer: answer), day: today)
             if p.isComplete { celebrate = all[index] }
+            Analytics.signal(p.isComplete ? "Challenge.completed" : "Challenge.ended",
+                             ["kind": kind.rawValue, "read": "\(p.read)"])
         }
         guard all != challenges else { return }
         challenges = all
@@ -92,6 +96,7 @@ extension AppModel {
         kahfAyat = [today: seen.sorted()] // only today's are kept
         if seen.count >= ChallengeEngine.kahfAyatNeeded {
             kahfFridays.insert(today)
+            Analytics.signal("Kahf.completed", ["run": Analytics.bucket(kahfRun)])
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             rescheduleReminders()
         }

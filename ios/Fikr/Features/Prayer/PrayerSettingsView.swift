@@ -14,6 +14,7 @@ struct PrayerSettingsView: View {
             } footer: {
                 Text("At each prayer time, your chosen apps pause with \"It's time for Dhuhr\". Tap \"I've prayed\" to continue.")
             }
+            .listRowBackground(Color.card)
 
             Section {
                 Button {
@@ -38,6 +39,7 @@ struct PrayerSettingsView: View {
             } footer: {
                 Text("Used only to calculate prayer times on this phone. Rounded to about 1 km and never sent anywhere.")
             }
+            .listRowBackground(Color.card)
 
             Section("Calculation") {
                 Picker("Method", selection: $model.prayerSettings.method) {
@@ -45,6 +47,7 @@ struct PrayerSettingsView: View {
                 }
                 Toggle("Hanafi Asr (later)", isOn: $model.prayerSettings.hanafiAsr)
             }
+            .listRowBackground(Color.card)
 
             Section {
                 Picker("Pause for", selection: $model.prayerSettings.windowMinutes) {
@@ -56,6 +59,7 @@ struct PrayerSettingsView: View {
             } header: {
                 Text("Which prayers")
             }
+            .listRowBackground(Color.card)
 
             if model.prayerSettings.hasLocation {
                 Section("Today") {
@@ -67,6 +71,7 @@ struct PrayerSettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Color.card)
             }
         }
         .brandedForm()

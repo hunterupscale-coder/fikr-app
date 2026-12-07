@@ -19,6 +19,7 @@ struct StreakCard: View {
                     Text(graceLine).font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
                 }
                 Spacer(minLength: 0)
+                if model.dailyGoal != .portion { GoalRing(goal: model.dailyGoal, day: model.readingDays[DayKey.today()]) }
             }
             .accessibilityElement(children: .combine)
 
@@ -61,7 +62,13 @@ struct StreakCard: View {
             let left = streak.makeUpPortionsLeft
             return "Yesterday slipped by. Read \(left == 1 ? "once more" : "twice") today and your streak stays."
         }
-        if streak.isTodayRead { return "Today is done. Alhamdulillah." }
+        let graceYesterday = streak.graceDays.contains(DayMath.adding(-1, to: DayKey.today()))
+        if streak.isTodayRead {
+            return graceYesterday ? "Today is done. A grace day covered yesterday." : "Today is done. Alhamdulillah."
+        }
+        if graceYesterday {
+            return "A grace day covered yesterday, so your streak is safe. One portion today makes it \(streak.current + 1)."
+        }
         if streak.current == 0 { return "One portion today starts a new streak." }
         return "One portion today makes it \(streak.current + 1)."
     }
@@ -73,6 +80,34 @@ struct StreakCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Today's progress toward the optional daily goal.
+struct GoalRing: View {
+    let goal: DailyGoal
+    let day: ReadingDay?
+
+    var body: some View {
+        let progress = goal.progress(day)
+        VStack(spacing: 4) {
+            ZStack {
+                Circle().stroke(Color.line, lineWidth: 5)
+                Circle().trim(from: 0, to: progress)
+                    .stroke(progress >= 1 ? Color.sage : Color.amber, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                if progress >= 1 {
+                    Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.sage)
+                } else {
+                    Text("\(Int(progress * 100))%").font(TFont.ui(11, weight: .semibold)).monospacedDigit()
+                }
+            }
+            .frame(width: 46, height: 46)
+            Text(goal.title).font(TFont.ui(11)).foregroundStyle(Color.inkSecondary)
+        }
+        .animation(.easeOut(duration: 0.4), value: progress)
+        .accessibilityElement()
+        .accessibilityLabel("Daily goal \(goal.title): \(goal.label(day))")
     }
 }
 
@@ -178,18 +213,31 @@ struct WelcomeBackCard: View {
             Text("Your \(model.streak.lifetime) days with the Quran are still yours.")
                 .font(TFont.serif(22, relativeTo: .title2))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Begin again today. One portion is enough.")
+            Text("Begin again today. One portion is enough, or take a gentle 7-day return.")
                 .font(TFont.ui(15)).foregroundStyle(Color.inkSecondary)
+            if !model.activeChallenges.contains(where: { $0.kind == .comeback }) {
+                Button {
+                    model.join(.comeback)
+                    model.dismissWelcomeBack()
+                    if !model.streak.isTodayRead { model.isShowingReader = true }
+                } label: {
+                    Text("Start a 7-day return")
+                        .font(TFont.ui(15, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(Color.parchment)
+                        .background(Color.sage, in: Capsule())
+                }
+            }
             if !model.streak.isTodayRead {
                 Button {
                     model.dismissWelcomeBack()
                     model.isShowingReader = true
                 } label: {
-                    Text("Read today's portion")
+                    Text("Just read today's portion")
                         .font(TFont.ui(15, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(Color.parchment)
-                        .background(Color.sage, in: Capsule())
+                        .foregroundStyle(Color.sage)
+                        .overlay(Capsule().stroke(Color.sage))
                 }
             }
         }

@@ -10,6 +10,8 @@ enum ChallengeKind: String, Codable, CaseIterable, Identifiable {
     case shawwal
     /// The first ten days of Dhul Hijjah.
     case dhulHijjah
+    /// After a break: seven days to settle back in (offered by the welcome-back card).
+    case comeback
 
     var id: String { rawValue }
 
@@ -18,6 +20,7 @@ enum ChallengeKind: String, Codable, CaseIterable, Identifiable {
         case .forty: return 40
         case .shawwal: return 6
         case .dhulHijjah: return 10
+        case .comeback: return 7
         }
     }
 
@@ -26,6 +29,7 @@ enum ChallengeKind: String, Codable, CaseIterable, Identifiable {
         case .forty: return "40 days with the Quran"
         case .shawwal: return "Shawwal bridge"
         case .dhulHijjah: return "The ten days of Dhul Hijjah"
+        case .comeback: return "7-day return"
         }
     }
 
@@ -34,13 +38,14 @@ enum ChallengeKind: String, Codable, CaseIterable, Identifiable {
         case .forty: return "Read every day for 40 days. Grace days and excused days still count."
         case .shawwal: return "Six days right after Eid, so Ramadan's reading doesn't stop with Ramadan."
         case .dhulHijjah: return "The best days of the year: read on each of the first ten days of Dhul Hijjah."
+        case .comeback: return "Seven days to settle back in. Small is fine."
         }
     }
 
     /// Shown on the completion page.
     var reminder: (text: String, source: String) {
         switch self {
-        case .forty:
+        case .forty, .comeback:
             return ("“The most beloved deeds to Allah are those done consistently, even if small.”", "Bukhari")
         case .shawwal:
             return ("“The most beloved deeds to Allah are those done consistently, even if small.”", "Bukhari")
@@ -138,7 +143,7 @@ enum ChallengeEngine {
     static func offer(_ kind: ChallengeKind, today: Date, offset: Int) -> String? {
         let todayKey = DayMath.key(today)
         switch kind {
-        case .forty:
+        case .forty, .comeback:
             return todayKey
         case .shawwal:
             // From Eid to the 24th, so all six days still fit in Shawwal.

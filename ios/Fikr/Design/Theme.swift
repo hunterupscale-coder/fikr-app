@@ -9,6 +9,8 @@ extension Color {
     static let amberText = Color(Brand.amberText)
     static let sage = Color(Brand.sage)
     static let line = Color(Brand.line)
+    static let heroCard = Color(Brand.heroCard)
+    static let heroText = Color(Brand.heroText)
 
     static let midnight = Color(Brand.midnight)
     static let indigo = Color(Brand.indigo)
