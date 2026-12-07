@@ -28,10 +28,15 @@ struct RamadanCard: View {
             Eyebrow(text: model.ramadanStatus.isRamadan
                     ? "Ramadan Mubarak · Day \(model.ramadanStatus.day ?? 1)"
                     : "Ramadan in \(model.ramadanStatus.daysUntil ?? 0) days", color: .gold)
-            Text("Ramadan mode: a 30-day khatm with a juz a day, iftar and suhoor times, and the last ten nights.")
+            Text("Ramadan mode: a 30-day khatm with a juz a day, iftar and suhoor times on your Lock Screen, and the last ten nights.")
                 .font(TFont.ui(15))
-            Button { isShowingPaywall = true } label: {
-                Text("Unlock with Fikr Plus")
+            Text("Part of Fikr Plus, which keeps the app free of ads. The Quran itself stays free.")
+                .font(TFont.ui(13)).foregroundStyle(Color.creamSecondary)
+            Button {
+                Analytics.signal("Paywall.opened", ["from": "ramadan"])
+                isShowingPaywall = true
+            } label: {
+                Text("Get ready with Plus")
                     .font(TFont.ui(15, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .foregroundStyle(Color.midnight)

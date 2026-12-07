@@ -1,8 +1,9 @@
 import SwiftUI
 import StoreKit
 
-/// "The Quran is always free. Plus supports the tools around it."
-/// Honest by design: visible "Continue free", trial timeline, and free Plus on request.
+/// "The Quran is free in Fikr. Always." Plus pays for the tools around it and keeps the app ad-free.
+/// Honest by design: visible "Continue free", lifetime first (no subscription needed), trial timeline,
+/// and free Plus on request for anyone who can't pay.
 struct PaywallView: View {
     enum Context { case onboarding, settings }
 
@@ -10,7 +11,7 @@ struct PaywallView: View {
     let onDone: () -> Void
 
     @EnvironmentObject private var store: StoreManager
-    @State private var selectedID = StoreManager.ProductID.yearly
+    @State private var selectedID = StoreManager.ProductID.lifetime
     @State private var isPurchasing = false
 
     var body: some View {
@@ -26,20 +27,37 @@ struct PaywallView: View {
             .padding(.horizontal, 24)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("The Quran is always free. Plus supports the tools around it.")
-                        .font(TFont.serif(30, relativeTo: .largeTitle))
+                VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        // Keep this list to features that exist. (Gating decision pending — see docs.)
-                        Text("**Free forever:** the full Quran in 11 languages, an ayah for you each day, pausing your chosen apps, prayer-time pauses")
-                        Text("**Plus:** Ramadan mode (30-day khatm, juz goals, iftar & suhoor times) · open apps for 1 h, 2 h or the rest of the day after reading · Take a break · ayah widgets for Home & Lock Screen · recitation audio. Your streak, reminders and Journal are always free.")
+                        Text("The Quran is free in Fikr. Always.")
+                            .font(TFont.serif(32, relativeTo: .largeTitle))
+                        Text("Plus pays for the tools that pull you away from the scroll, and keeps Fikr free of ads.")
+                            .font(TFont.ui(16)).foregroundStyle(Color.inkSecondary)
                     }
-                    .font(TFont.ui(15))
+
+                    featureCard(title: "Free for everyone, forever", tint: .sage, items: [
+                        "All 114 surahs, in 11 languages",
+                        "An ayah for you every day",
+                        "Pausing your chosen apps, and at prayer times",
+                        "Your streak, reminders, Journal and challenges",
+                        "The streak widget"
+                    ])
+
+                    featureCard(title: "Plus adds", tint: .amber, items: [
+                        "Ramadan mode: 30-day khatm, iftar & suhoor times, Lock Screen countdown",
+                        "Open apps for 1 h, 2 h or the rest of the day after reading",
+                        "Take a break when you need one",
+                        "Recitation audio",
+                        "Ayah widgets for Home & Lock Screen"
+                    ])
+
+                    Text("No ads. No selling your data. Your subscription keeps Fikr running, and keeps it free for those who can't pay.")
+                        .font(TFont.ui(14)).foregroundStyle(Color.inkSecondary)
 
                     VStack(spacing: 8) {
+                        planRow(id: StoreManager.ProductID.lifetime, name: "Lifetime", note: "Pay once · no subscription", fallbackPrice: "$49.99")
                         planRow(id: StoreManager.ProductID.yearly, name: "Yearly", note: "7 days free, then billed yearly", fallbackPrice: "$24.99")
                         planRow(id: StoreManager.ProductID.monthly, name: "Monthly", note: "Cancel anytime", fallbackPrice: "$3.99")
-                        planRow(id: StoreManager.ProductID.lifetime, name: "Lifetime", note: "Pay once, keep Plus forever", fallbackPrice: "$49.99")
                     }
 
                     if selectedID == StoreManager.ProductID.yearly {
@@ -49,6 +67,8 @@ struct PaywallView: View {
                             timelineItem("Day 7", "Billed, cancel anytime")
                         }
                     }
+
+                    freePlusCard
 
                     if let error = store.lastError {
                         Text(error).font(TFont.ui(14)).foregroundStyle(Color.amberText)
@@ -61,14 +81,10 @@ struct PaywallView: View {
                 PrimaryButton(title: ctaTitle, isEnabled: !isPurchasing && store.plan(selectedID) != nil) {
                     Task { await buy() }
                 }
-                Link("Can't afford it? Get Plus free — just ask", destination: AppConfig.freePlusRequestURL)
-                    .font(TFont.ui(14))
-                    .underline()
-                    .foregroundStyle(Color.sage)
-                    .frame(minHeight: 44)
                 Button("Restore purchases") { Task { await store.restore() } }
                     .font(TFont.ui(13))
                     .foregroundStyle(Color.inkSecondary)
+                    .frame(minHeight: 44)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
@@ -84,8 +100,43 @@ struct PaywallView: View {
         switch selectedID {
         case StoreManager.ProductID.yearly: return "Start 7-day free trial"
         case StoreManager.ProductID.monthly: return "Subscribe monthly"
-        default: return "Get Lifetime Plus"
+        default: return "Get Plus for life"
         }
+    }
+
+    /// Nobody is turned away: free Plus on request, no questions.
+    private var freePlusCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Can't afford Plus?").font(TFont.ui(16, weight: .semibold))
+            Text("Ask, and we'll give it to you free. No questions, no proof.")
+                .font(TFont.ui(14)).foregroundStyle(Color.inkSecondary)
+            Link(destination: AppConfig.freePlusRequestURL) {
+                Text("Ask for free Plus")
+                    .font(TFont.ui(15, weight: .semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(Color.sage)
+                    .overlay(Capsule().stroke(Color.sage))
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.sage.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func featureCard(title: String, tint: Color, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(TFont.ui(15, weight: .semibold)).foregroundStyle(tint == .amber ? Color.amberText : Color.sage)
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(tint)
+                    Text(item).font(TFont.ui(15)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
     }
 
     private func planRow(id: String, name: String, note: String, fallbackPrice: String) -> some View {
@@ -125,7 +176,6 @@ struct PaywallView: View {
 }
 
 enum AppConfig {
-    // TODO: replace with your real support address before release.
     static let supportEmail = "hello@jiqmedia.com"
     static var freePlusRequestURL: URL {
         URL(string: "mailto:\(supportEmail)?subject=Free%20Fikr%20Plus%20request")!
