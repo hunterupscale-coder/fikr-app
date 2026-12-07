@@ -37,9 +37,9 @@ struct PaywallView: View {
                     .font(TFont.ui(15))
 
                     VStack(spacing: 8) {
-                        planRow(id: StoreManager.ProductID.yearly, name: "Yearly", note: "7 days free, then billed yearly", fallbackPrice: "$29.99")
-                        planRow(id: StoreManager.ProductID.monthly, name: "Monthly", note: "Cancel anytime", fallbackPrice: "$4.99")
-                        planRow(id: StoreManager.ProductID.lifetime, name: "Lifetime", note: "Pay once, keep Plus forever", fallbackPrice: "$79.99")
+                        planRow(id: StoreManager.ProductID.yearly, name: "Yearly", note: "7 days free, then billed yearly", fallbackPrice: "$24.99")
+                        planRow(id: StoreManager.ProductID.monthly, name: "Monthly", note: "Cancel anytime", fallbackPrice: "$3.99")
+                        planRow(id: StoreManager.ProductID.lifetime, name: "Lifetime", note: "Pay once, keep Plus forever", fallbackPrice: "$49.99")
                     }
 
                     if selectedID == StoreManager.ProductID.yearly {

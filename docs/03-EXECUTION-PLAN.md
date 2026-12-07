@@ -56,9 +56,9 @@ Why we can win in a crowded field (see `02-RESEARCH-MUSLIM-MARKET.md`):
 | Plan | Price (US; regional pricing lower) |
 |---|---|
 | Free | 1 blocked app, 1 daily gate, Arabic + 1 translation |
-| Premium monthly | $4.99 |
-| Premium yearly | $29.99 (7-day free trial) |
-| Lifetime | $79.99 |
+| Premium monthly | $3.99 |
+| Premium yearly | $24.99 (7-day free trial) |
+| Lifetime | $49.99 |
 | "Sponsor a sibling" | Buy a year for a student who can't afford it (sadaqah) |
 | Family | $49.99/yr, up to 5 |
 
