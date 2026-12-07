@@ -156,6 +156,15 @@ enum StreakEngine {
         return state
     }
 
+    /// Streak lengths that get a bigger moment.
+    static let milestones = [3, 7, 30, 40, 100, 365]
+
+    /// The milestone reached when a streak goes from `before` to `after` (nil if none).
+    static func milestone(from before: Int, to after: Int) -> Int? {
+        guard after > before else { return nil }
+        return milestones.last { $0 > before && $0 <= after }
+    }
+
     /// Which day a reading finished at `now` counts for.
     ///
     /// The day turns at midnight, but until Fajr (or 4 am when Fajr is unknown) a reading still

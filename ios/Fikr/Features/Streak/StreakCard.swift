@@ -76,10 +76,17 @@ struct StreakCard: View {
 }
 
 /// The last seven days, ending today.
-private struct WeekStrip: View {
+struct WeekStrip: View {
     let streak: StreakEngine.State
     let days: [String: ReadingDay]
     let excused: Set<String>
+    /// Colours for the night (reader) palette.
+    var onNight = false
+
+    private var filled: Color { onNight ? .gold : .sage }
+    private var empty: Color { onNight ? .nightLine : .line }
+    private var labelColor: Color { onNight ? .creamSecondary : .inkSecondary }
+    private var strong: Color { onNight ? .cream : .ink }
 
     enum Mark { case read, grace, madeUp, excused, missed, today }
 
@@ -104,7 +111,7 @@ private struct WeekStrip: View {
                     dot(m)
                     Text(weekday(key))
                         .font(TFont.ui(11, weight: key == DayKey.today() ? .semibold : .regular))
-                        .foregroundStyle(key == DayKey.today() ? Color.ink : Color.inkSecondary)
+                        .foregroundStyle(key == DayKey.today() ? strong : labelColor)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
@@ -118,15 +125,17 @@ private struct WeekStrip: View {
         let size: CGFloat = 28
         switch m {
         case .read, .madeUp:
-            Circle().fill(Color.sage).frame(width: size, height: size)
-                .overlay(Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.parchment))
+            Circle().fill(filled).frame(width: size, height: size)
+                .overlay(Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(onNight ? Color.midnight : Color.parchment))
+                .transition(.scale.combined(with: .opacity))
         case .grace:
-            Circle().stroke(Color.sage, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: size, height: size)
-                .overlay(Image(systemName: "leaf").font(.system(size: 11)).foregroundStyle(Color.sage))
+            Circle().stroke(filled, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: size, height: size)
+                .overlay(Image(systemName: "leaf").font(.system(size: 11)).foregroundStyle(filled))
         case .excused:
-            Circle().fill(Color.line).frame(width: size, height: size)
+            Circle().fill(empty).frame(width: size, height: size)
         case .missed:
-            Circle().stroke(Color.line, lineWidth: 1.5).frame(width: size, height: size)
+            Circle().stroke(empty, lineWidth: 1.5).frame(width: size, height: size)
         case .today:
             Circle().stroke(Color.amber, lineWidth: 2).frame(width: size, height: size)
         }

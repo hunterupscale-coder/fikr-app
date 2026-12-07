@@ -172,6 +172,17 @@ final class StreakEngineTests: XCTestCase {
         XCTAssertEqual(s.current, 1)
     }
 
+    // MARK: Milestones
+
+    func testMilestones() {
+        XCTAssertEqual(StreakEngine.milestone(from: 2, to: 3), 3)
+        XCTAssertEqual(StreakEngine.milestone(from: 6, to: 7), 7)
+        XCTAssertNil(StreakEngine.milestone(from: 7, to: 8))
+        XCTAssertNil(StreakEngine.milestone(from: 7, to: 7), "a second reading the same day is not a new milestone")
+        XCTAssertEqual(StreakEngine.milestone(from: 39, to: 40), 40)
+        XCTAssertEqual(StreakEngine.milestone(from: 364, to: 365), 365)
+    }
+
     // MARK: Fajr grace window
 
     private let london = TimeZone(identifier: "Europe/London")!

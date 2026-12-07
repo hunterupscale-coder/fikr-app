@@ -18,12 +18,33 @@ struct SurahListView: View {
         }
     }
 
+    @EnvironmentObject private var model: AppModel
+
     var body: some View {
-        List(surahs) { surah in
-            NavigationLink(value: HomeRoute.surah(surah.number)) {
-                SurahRow(surah: surah)
+        List {
+            if query.isEmpty && !model.bookmarks.isEmpty {
+                Section("Bookmarks") {
+                    ForEach(model.bookmarks, id: \.self) { mark in
+                        let surah = QuranContent.shared.surah(mark.surah)
+                        NavigationLink(value: HomeRoute.surahAt(mark.surah, ayah: mark.ayah)) {
+                            Label("\(surah.name) \(mark.surah):\(mark.ayah)", systemImage: "bookmark.fill")
+                                .font(TFont.ui(16))
+                        }
+                        .listRowBackground(Color.card)
+                    }
+                    .onDelete { offsets in
+                        for i in offsets { model.toggleBookmark(surah: model.bookmarks[i].surah, ayah: model.bookmarks[i].ayah) }
+                    }
+                }
             }
-            .listRowBackground(Color.card)
+            Section {
+                ForEach(surahs) { surah in
+                    NavigationLink(value: HomeRoute.surah(surah.number)) {
+                        SurahRow(surah: surah)
+                    }
+                    .listRowBackground(Color.card)
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Color.parchment.ignoresSafeArea())
@@ -59,6 +80,8 @@ private struct SurahRow: View {
 
 struct SurahReaderView: View {
     let surah: Surah
+    /// Opens scrolled to this ayah (continue reading, bookmarks).
+    var startAyah: Int? = nil
 
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var player = AudioPlayer.shared
@@ -71,6 +94,8 @@ struct SurahReaderView: View {
     @State private var secondsHere = 0
     @State private var hasCounted = false
     @State private var countedToast: String?
+    /// Ayat currently laid out on screen; the first one is where the reader is.
+    @State private var visibleAyat: Set<Int> = []
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     private static let minimumSeconds = 30
 
@@ -100,16 +125,42 @@ struct SurahReaderView: View {
                             AyahRow(ayah: ayah, arabicSize: 26,
                                     isCurrent: player.isCurrent(surah: surah.number, ayah: ayah.number),
                                     onPlay: model.isAudioAvailable ? { play(from: ayah.number) } : nil)
+                                .overlay(alignment: .topLeading) {
+                                    if model.isBookmarked(surah: surah.number, ayah: ayah.number) {
+                                        Image(systemName: "bookmark.fill")
+                                            .font(.system(size: 14)).foregroundStyle(Color.amber)
+                                            .offset(x: model.isAudioAvailable ? 44 : 0, y: 4)
+                                            .accessibilityLabel("Bookmarked")
+                                    }
+                                }
+                                .contextMenu {
+                                    let marked = model.isBookmarked(surah: surah.number, ayah: ayah.number)
+                                    Button {
+                                        model.toggleBookmark(surah: surah.number, ayah: ayah.number)
+                                    } label: {
+                                        Label(marked ? "Remove bookmark" : "Bookmark this ayah",
+                                              systemImage: marked ? "bookmark.slash" : "bookmark")
+                                    }
+                                }
+                                .accessibilityAction(named: model.isBookmarked(surah: surah.number, ayah: ayah.number)
+                                                     ? "Remove bookmark" : "Bookmark") {
+                                    model.toggleBookmark(surah: surah.number, ayah: ayah.number)
+                                }
                             Divider().overlay(Color.line)
                         }
                         .id(ayah.number)
-                        .onAppear { seenAyat.insert(ayah.number); countIfRead() }
+                        .onAppear { seenAyat.insert(ayah.number); visibleAyat.insert(ayah.number); countIfRead() }
+                        .onDisappear { visibleAyat.remove(ayah.number) }
                     }
 
                     Text("Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: \(QuranContent.shared.translation.translator)." + (model.isAudioAvailable ? " Recitation: Quran Foundation." : ""))
                         .font(TFont.ui(12)).foregroundStyle(Color.inkSecondary)
                 }
                 .padding(24)
+            }
+            .onChange(of: ayat.isEmpty) { isEmpty in
+                guard !isEmpty, let start = startAyah, start > 1 else { return }
+                DispatchQueue.main.async { proxy.scrollTo(start, anchor: .top) }
             }
             // Keep the ayah being recited on screen.
             .onChange(of: player.currentKey) { key in
@@ -134,7 +185,10 @@ struct SurahReaderView: View {
         .task(id: "\(surah.number)-\(model.translationCode)") {
             ayat = QuranContent.shared.ayat(surah: surah.number, from: 1, to: surah.ayahCount)
         }
-        .onDisappear { player.stop() }
+        .onDisappear {
+            player.stop()
+            savePosition()
+        }
         .onReceive(timer) { _ in
             guard scenePhase == .active, !hasCounted else { return }
             secondsHere += 1
@@ -152,6 +206,12 @@ struct SurahReaderView: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
+    }
+
+    /// Remembers where the reader stopped, once they've actually read a little.
+    private func savePosition() {
+        guard let top = visibleAyat.min(), seenAyat.count >= 3 || top > 1 else { return }
+        model.saveSurahPosition(surah: surah.number, ayah: top)
     }
 
     /// Counts this reading toward the streak once, after enough ayat and time.

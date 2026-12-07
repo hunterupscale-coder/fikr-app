@@ -10,6 +10,15 @@ enum ReadingSource: String, Codable {
     case migrated
 }
 
+/// A saved reflection: the passage, the question asked, and the user's answer.
+struct JournalEntry: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var date: Date
+    var reference: String
+    var question: String
+    var answer: String
+}
+
 /// One calendar day of reading.
 struct ReadingDay: Codable, Equatable {
     var portions = 0
@@ -18,6 +27,8 @@ struct ReadingDay: Codable, Equatable {
     var sources: Set<ReadingSource> = []
     /// What stayed with the user (the reflection they chose). Stays on the phone.
     var reflections: [String] = []
+    /// Journal entries (optional so older saved days still decode).
+    var journal: [JournalEntry]? = nil
 }
 
 /// A pause from counting (menses, illness, travel): up to `StreakEngine.maxExcusedDays` days.
@@ -99,7 +110,7 @@ final class ReadingLog {
 
     /// Records a reading for `day`.
     func record(day: String, ayat: Int, seconds: Int, source: ReadingSource,
-                countsAsPortion: Bool = true, reflection: String? = nil) {
+                countsAsPortion: Bool = true, reflection: String? = nil, journal: JournalEntry? = nil) {
         var all = days
         var entry = all[day] ?? ReadingDay()
         if countsAsPortion { entry.portions += 1 }
@@ -107,8 +118,14 @@ final class ReadingLog {
         entry.seconds += seconds
         entry.sources.insert(source)
         if let reflection, !reflection.isEmpty { entry.reflections.append(reflection) }
+        if let journal { entry.journal = (entry.journal ?? []) + [journal] }
         all[day] = entry
         days = all
+    }
+
+    /// Every journal entry, newest first.
+    var journalEntries: [JournalEntry] {
+        days.values.flatMap { $0.journal ?? [] }.sorted { $0.date > $1.date }
     }
 
     func isRead(_ day: String) -> Bool { (days[day]?.portions ?? 0) > 0 }
