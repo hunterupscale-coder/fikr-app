@@ -65,6 +65,14 @@ struct SurahReaderView: View {
     /// Loaded once per surah/translation, not on every redraw.
     @State private var ayat: [Ayah] = []
     @State private var isShowingPaywall = false
+    @Environment(\.scenePhase) private var scenePhase
+    /// Ayat that came on screen and time spent here: a few ayat count toward the streak.
+    @State private var seenAyat: Set<Int> = []
+    @State private var secondsHere = 0
+    @State private var hasCounted = false
+    @State private var countedToast: String?
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    private static let minimumSeconds = 30
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -95,6 +103,7 @@ struct SurahReaderView: View {
                             Divider().overlay(Color.line)
                         }
                         .id(ayah.number)
+                        .onAppear { seenAyat.insert(ayah.number); countIfRead() }
                     }
 
                     Text("Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: \(QuranContent.shared.translation.translator)." + (model.isAudioAvailable ? " Recitation: Quran Foundation." : ""))
@@ -126,6 +135,39 @@ struct SurahReaderView: View {
             ayat = QuranContent.shared.ayat(surah: surah.number, from: 1, to: surah.ayahCount)
         }
         .onDisappear { player.stop() }
+        .onReceive(timer) { _ in
+            guard scenePhase == .active, !hasCounted else { return }
+            secondsHere += 1
+            countIfRead()
+        }
+        .overlay(alignment: .bottom) {
+            if let toast = countedToast {
+                Label(toast, systemImage: "checkmark.circle.fill")
+                    .font(TFont.ui(15, weight: .semibold))
+                    .foregroundStyle(Color.parchment)
+                    .padding(.horizontal, 18).padding(.vertical, 12)
+                    .background(Color.ink, in: Capsule())
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+    }
+
+    /// Counts this reading toward the streak once, after enough ayat and time.
+    private func countIfRead() {
+        let needed = min(AppModel.minimumSurahAyat, surah.ayahCount)
+        guard !hasCounted, seenAyat.count >= needed, secondsHere >= Self.minimumSeconds else { return }
+        hasCounted = true
+        let wasRead = model.streak.isTodayRead
+        model.recordSurahReading(ayat: seenAyat.count, seconds: secondsHere)
+        guard !wasRead else { return }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            countedToast = model.streak.current > 1 ? "Today counts · \(model.streak.current) days" : "Today counts"
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            withAnimation { countedToast = nil }
+        }
     }
 
     @ViewBuilder

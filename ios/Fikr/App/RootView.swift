@@ -30,6 +30,7 @@ struct RootView: View {
             if phase == .active {
                 model.refreshTodayReference()
                 model.refreshPrayerSchedule()
+                model.refreshStreak()
                 if model.isOnboarded { model.openReaderIfRequested() }
             }
         }

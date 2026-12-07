@@ -9,6 +9,7 @@ import WidgetKit
 final class AppModel: ObservableObject {
     private let shared = SharedStore.shared
     private let local = UserDefaults.standard
+    private let readingLog = ReadingLog.shared
 
     @Published var isOnboarded: Bool {
         didSet { local.set(isOnboarded, forKey: "isOnboarded") }
@@ -29,7 +30,14 @@ final class AppModel: ObservableObject {
     @Published var selection: FamilyActivitySelection {
         didSet { shared.selection = selection }
     }
+    /// Calendar days on which today's portion was finished (drives Firm mode's pause).
     @Published var completedDays: Set<String>
+    /// The reading streak (see StreakEngine for the rules).
+    @Published private(set) var streak = StreakEngine.State()
+    @Published private(set) var excusedPause: ExcusedPause?
+    @Published private(set) var readingDays: [String: ReadingDay] = [:]
+    /// Set by the reader just before it finishes, consumed by finishReading.
+    private var pendingReading: (seconds: Int, reflection: String?)?
     @Published var readingPlan: ReadingPlan {
         didSet { local.set(readingPlan.rawValue, forKey: "readingPlan"); refreshTodayReference() }
     }
@@ -161,7 +169,9 @@ final class AppModel: ObservableObject {
             khatmPosition = .start
         }
         completedDays = SharedStore.shared.completedDays
+        readingLog.migrate(completedDays: completedDays)
         refreshTodayReference()
+        refreshStreak()
     }
 
     // MARK: Content
@@ -203,21 +213,78 @@ final class AppModel: ObservableObject {
 
     var isTodayCompleted: Bool { completedDays.contains(DayKey.today()) }
 
-    /// Consecutive days ending today (or yesterday, so the count isn't lost before today's reading).
-    var currentStreak: Int {
-        let calendar = Calendar(identifier: .gregorian)
-        var day = Date()
-        if !completedDays.contains(DayKey.today(day)) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }
-            day = yesterday
-        }
-        var streak = 0
-        while completedDays.contains(DayKey.today(day)) {
-            streak += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
-        }
-        return streak
+    /// Days in the current streak (grace and excused days keep it, but don't add to it).
+    var currentStreak: Int { streak.current }
+
+    /// Recomputes the streak (on launch, after reading, and when the app comes back: the day may have turned).
+    func refreshStreak() {
+        let today = DayKey.today()
+        readingDays = readingLog.days
+        excusedPause = readingLog.activePause(today: today)
+        streak = readingLog.streak(today: today)
+    }
+
+    /// Today's Fajr, when prayer times are set up (ends the late-night window that still counts for yesterday).
+    private var todaysFajr: Date? {
+        PrayerCalculator.times(on: Date(), settings: prayerSettings).first { $0.salah == .fajr }?.date
+    }
+
+    /// Records a reading toward the streak. Before Fajr it still counts for yesterday if yesterday is unread.
+    private func logReading(ayat: Int, seconds: Int, source: ReadingSource, reflection: String? = nil) {
+        let log = readingLog
+        let day = StreakEngine.creditDay(now: Date(), fajr: todaysFajr) { log.isRead($0) }
+        log.record(day: day, ayat: ayat, seconds: seconds, source: source, reflection: reflection)
+        refreshStreak()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// The reader calls this just before finishing, with how long the user read and what stayed with them.
+    func noteReading(seconds: Int, reflection: String?) {
+        pendingReading = (seconds, reflection == "Something else" ? nil : reflection)
+    }
+
+    /// The first reflection in onboarding is day one of the streak (it doesn't open any apps).
+    func recordOnboardingReading(ayat: Int, seconds: Int) {
+        logReading(ayat: ayat, seconds: seconds, source: .portion)
+    }
+
+    /// Free reading in a surah counts once the user has read at least `minimumSurahAyat` ayat.
+    static let minimumSurahAyat = 5
+
+    func recordSurahReading(ayat: Int, seconds: Int) {
+        logReading(ayat: ayat, seconds: seconds, source: .surah)
+    }
+
+    // MARK: Excused pause
+
+    func startExcusedPause(_ reason: ExcusedPause.Reason) {
+        readingLog.startPause(reason: reason, today: DayKey.today())
+        refreshStreak()
+    }
+
+    func endExcusedPause() {
+        readingLog.endPause(today: DayKey.today())
+        refreshStreak()
+    }
+
+    /// Last day of the running pause (it stops on its own after StreakEngine.maxExcusedDays).
+    var excusedPauseLastDay: Date? {
+        guard let pause = excusedPause else { return nil }
+        return DayMath.startOfDay(DayMath.adding(StreakEngine.maxExcusedDays - 1, to: pause.start))
+    }
+
+    // MARK: Welcome back
+
+    /// After a streak of 3+ days ended in the last week, Home welcomes the user back once.
+    var shouldWelcomeBack: Bool {
+        guard let brokenOn = streak.brokenOn, streak.lastBrokenStreak >= 3,
+              streak.current <= 1, readingLog.welcomeBackSeen != brokenOn else { return false }
+        return DayMath.days(from: brokenOn, to: DayKey.today()) <= 7
+    }
+
+    func dismissWelcomeBack() {
+        objectWillChange.send()
+        readingLog.welcomeBackSeen = streak.brokenOn
     }
 
     var pausedItemCount: Int {
@@ -268,6 +335,7 @@ final class AppModel: ObservableObject {
     }
 
     func finishReading(_ choice: AfterReading) {
+        let ayatRead = todayPortion.ayat.count
         if readingPlan == .daily && !isRamadanModeActive {
             // Next pause brings a different random ayah.
             recentInsightIDs = recentInsightIDs + [currentInsightID]
@@ -280,6 +348,10 @@ final class AppModel: ObservableObject {
         }
         shared.markTodayCompleted()
         completedDays = shared.completedDays
+        let reading = pendingReading
+        pendingReading = nil
+        logReading(ayat: ayatRead, seconds: reading?.seconds ?? 0,
+                   source: .portion, reflection: reading?.reflection)
 
         // Gentle: "Continue" opens the apps for a short window. Firm: today's reading being done
         // opens them until midnight. Either way the pause rule (PauseEngine) decides, and a prayer

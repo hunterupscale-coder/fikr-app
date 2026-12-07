@@ -112,19 +112,11 @@ final class SharedStore {
     }
 }
 
+/// Calendar-day keys ("yyyy-MM-dd") in the phone's current time zone (see `DayMath`).
 enum DayKey {
-    private static let formatter: DateFormatter = {
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
+    static func today(_ date: Date = Date()) -> String { DayMath.key(date) }
 
-    static func today(_ date: Date = Date()) -> String { formatter.string(from: date) }
-
-    static func date(from key: String) -> Date? { formatter.date(from: key) }
+    static func date(from key: String) -> Date? { DayMath.startOfDay(key) }
 }
 
 // MARK: - Pause state and diagnostics (shared with the extensions)

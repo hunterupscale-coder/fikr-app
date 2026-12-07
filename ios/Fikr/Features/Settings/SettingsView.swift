@@ -58,6 +58,24 @@ struct SettingsView: View {
                     Text("Opens your chosen apps without reading. Prayer-time pauses still apply.")
                 }
 
+                Section {
+                    if let pause = model.excusedPause, let last = model.excusedPauseLastDay {
+                        LabeledContent("Paused for \(pause.reason.title.lowercased())",
+                                       value: "until \(last.formatted(.dateTime.day().month()))")
+                        Button("End the pause") { model.endExcusedPause() }
+                    } else {
+                        Menu("Pause my streak") {
+                            ForEach(ExcusedPause.Reason.allCases) { reason in
+                                Button(reason.title) { model.startExcusedPause(reason) }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Streak")
+                } footer: {
+                    Text("For days you can't read: menstruation, illness or travel. Up to \(StreakEngine.maxExcusedDays) days. Your streak is kept and these days don't count against it.")
+                }
+
                 Section("Prayer times") {
                     NavigationLink {
                         PrayerSettingsView()

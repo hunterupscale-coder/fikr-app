@@ -71,7 +71,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-    scheme: {}
+    scheme:
+      testTargets: [FikrTests]
     dependencies:
       - package: Adhan
       - package: RevenueCat
@@ -173,3 +174,15 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.Widget
+
+  # Pure-logic unit tests (no app host): the streak rules.
+  FikrTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: FikrTests
+      - path: Shared/StreakEngine.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.tests
+        GENERATE_INFOPLIST_FILE: YES

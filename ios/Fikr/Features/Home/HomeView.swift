@@ -18,10 +18,11 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                    if model.shouldWelcomeBack { WelcomeBackCard() }
                     RamadanCard()
                     todayCard
+                    StreakCard()
                     PrayerCard()
-                    stats
                     if model.readingPlan == .khatm && !model.isRamadanKhatmActive { khatmProgress }
                     quranLink
                     pausing
@@ -122,25 +123,6 @@ struct HomeView: View {
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
         }
         .buttonStyle(.plain)
-    }
-
-    private var stats: some View {
-        HStack(spacing: 10) {
-            stat("\(model.currentStreak)", model.currentStreak == 1 ? "day with the Quran" : "days with the Quran")
-            stat("\(model.completedDays.count)", "reflections")
-            stat("\(model.pausedItemCount)", "apps paused")
-        }
-    }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(TFont.serif(28, relativeTo: .title)).monospacedDigit()
-            Text(label).font(TFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.inkSecondary)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
     }
 
     private var pausing: some View {

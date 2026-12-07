@@ -104,6 +104,7 @@ struct ReaderView: View {
 
             PrimaryButton(title: buttonTitle, surface: surface, isEnabled: canFinish) {
                 if context == .onboarding {
+                    model.recordOnboardingReading(ayat: portion.ayat.count, seconds: secondsRead)
                     onFinish(.stayPaused)
                 } else {
                     isReflecting = true
@@ -170,12 +171,17 @@ struct ReaderView: View {
             }
             Text("Saved only on this phone.").font(TFont.ui(13)).foregroundStyle(surface.secondary)
             Spacer()
-            PrimaryButton(title: "I'm done for now", surface: .night) { onFinish(.stayPaused) }
-            SecondaryButton(title: continueTitle, surface: .night) { onFinish(.openApps) }
+            PrimaryButton(title: "I'm done for now", surface: .night) { finish(.stayPaused) }
+            SecondaryButton(title: continueTitle, surface: .night) { finish(.openApps) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 72)
         .padding(.bottom, 16)
+    }
+
+    private func finish(_ choice: AppModel.AfterReading) {
+        model.noteReading(seconds: secondsRead, reflection: chosenReflection)
+        onFinish(choice)
     }
 
     private var continueTitle: String {
