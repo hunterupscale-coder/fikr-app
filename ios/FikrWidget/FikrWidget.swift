@@ -121,12 +121,19 @@ private struct WidgetBackground: ViewModifier {
 }
 
 @main
+struct FikrWidgets: WidgetBundle {
+    var body: some Widget {
+        StreakWidget()
+        FikrWidget()
+    }
+}
+
 struct FikrWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FikrAyah", provider: AyahProvider()) { entry in
             AyahWidgetView(entry: entry)
         }
-        .configurationDisplayName("Today's ayah")
+        .configurationDisplayName("Today's ayah · Plus")
         .description("Today's ayah from Fikr, with its meaning.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }

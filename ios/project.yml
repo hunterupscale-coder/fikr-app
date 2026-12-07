@@ -54,6 +54,9 @@ targets:
         UILaunchScreen:
           UIColorName: Parchment
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # The brand palette is fixed (parchment by day, night palette in the reader), so keep system
+        # controls light too instead of a half-dark look. A full dark-mode mapping can come later.
+        UIUserInterfaceStyle: Light
         NSLocationWhenInUseUsageDescription: Fikr uses your approximate location once to calculate prayer times on your phone. It is never sent anywhere.
         UIAppFonts:
           - AmiriQuran-Regular.ttf

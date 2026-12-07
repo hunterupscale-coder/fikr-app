@@ -40,7 +40,20 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             )
         }
 
-        let subtitle = "\(name) will still be there.\nToday: \(store.todayReference)"
+        // The moment of temptation: show the streak, and whether today is already done.
+        let streak = ReadingLog.shared.streak()
+        let title: String
+        let subtitle: String
+        let button: String
+        if streak.isTodayRead {
+            title = streak.current > 0 ? "Day \(streak.current) ✓ · Pause before you scroll." : "Pause before you scroll."
+            subtitle = "\(name) will still be there.\nToday's ayah is done. Read another?"
+            button = "Read another"
+        } else {
+            title = streak.current > 0 ? "Day \(streak.current + 1) is waiting." : "Pause before you scroll."
+            subtitle = "\(name) will still be there.\nToday: \(store.todayReference)"
+            button = "Read today's ayah"
+        }
 
         let icon = UIImage(systemName: "sun.horizon.fill")?
             .withTintColor(Brand.gold, renderingMode: .alwaysOriginal)
@@ -49,9 +62,9 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             backgroundBlurStyle: .systemThickMaterialDark,
             backgroundColor: Brand.midnight,
             icon: icon,
-            title: ShieldConfiguration.Label(text: "Pause before you scroll.", color: Brand.cream),
+            title: ShieldConfiguration.Label(text: title, color: Brand.cream),
             subtitle: ShieldConfiguration.Label(text: subtitle, color: Brand.creamSecondary),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Read today's ayah", color: Brand.midnight),
+            primaryButtonLabel: ShieldConfiguration.Label(text: button, color: Brand.midnight),
             primaryButtonBackgroundColor: Brand.gold,
             secondaryButtonLabel: ShieldConfiguration.Label(text: "Not now", color: Brand.cream)
         )

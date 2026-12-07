@@ -180,8 +180,20 @@ struct HomeView: View {
             Text(model.pauseState.summary).font(TFont.ui(16, weight: .semibold))
             Text(model.mode.summary).font(TFont.ui(15)).foregroundStyle(Color.inkSecondary)
             if !model.isScreenTimeAuthorized {
-                Text("Screen Time access is off, so apps aren't being paused. Turn it on in Settings.")
-                    .font(TFont.ui(14)).foregroundStyle(Color.amberText)
+                HStack(alignment: .center, spacing: 12) {
+                    Text("Screen Time access is off, so apps aren't being paused.")
+                        .font(TFont.ui(14)).foregroundStyle(Color.amberText)
+                    Spacer(minLength: 0)
+                    Button("Turn on") {
+                        Task {
+                            if await model.requestScreenTimeAuthorization() { model.activatePause() }
+                        }
+                    }
+                    .font(TFont.ui(14, weight: .semibold))
+                    .foregroundStyle(Color.parchment)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.amberText, in: Capsule())
+                }
             }
         }
     }

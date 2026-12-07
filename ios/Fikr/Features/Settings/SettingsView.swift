@@ -107,6 +107,7 @@ struct SettingsView: View {
                             }
                         }
                     }
+                    NavigationLink("Journal") { JournalView() }
                 } header: {
                     Text("Streak")
                 } footer: {
@@ -184,6 +185,7 @@ struct SettingsView: View {
                         .font(.footnote)
                 }
             }
+            .brandedForm()
             .navigationTitle("Settings")
             .task { await recitations.loadReciters() }
             .toolbar {

@@ -32,7 +32,7 @@ struct PaywallView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         // Keep this list to features that exist. (Gating decision pending — see docs.)
                         Text("**Free forever:** the full Quran in 11 languages, an ayah for you each day, pausing your chosen apps, prayer-time pauses")
-                        Text("**Plus:** Ramadan mode (30-day khatm, juz goals, iftar & suhoor times) · open apps for 1 h, 2 h or the rest of the day after reading · Take a break · Home & Lock Screen widget · recitation audio (coming next)")
+                        Text("**Plus:** Ramadan mode (30-day khatm, juz goals, iftar & suhoor times) · open apps for 1 h, 2 h or the rest of the day after reading · Take a break · ayah widgets for Home & Lock Screen · recitation audio. Your streak, reminders and Journal are always free.")
                     }
                     .font(TFont.ui(15))
 

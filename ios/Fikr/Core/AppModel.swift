@@ -272,6 +272,11 @@ final class AppModel: ObservableObject {
         excusedPause = readingLog.activePause(today: today)
         streak = readingLog.streak(today: today)
         journal = readingLog.journalEntries
+        let recent = (0..<14).map { DayMath.adding(-$0, to: today) }.filter { readingLog.isRead($0) }
+        let maghrib = PrayerCalculator.times(on: Date(), settings: prayerSettings).first { $0.salah == .maghrib }?.date
+        let snapshot = StreakSnapshot(current: streak.current, readDays: recent, graceLeft: streak.graceLeft,
+                                      maghrib: maghrib, writtenOn: today)
+        if snapshot.save() { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     /// Today's Fajr, when prayer times are set up (ends the late-night window that still counts for yesterday).
