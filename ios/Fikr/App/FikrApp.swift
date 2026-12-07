@@ -32,6 +32,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         if route == ReadReminder.readerRoute {
             PendingRoute.requestReader()
             NotificationCenter.default.post(name: .fikrOpenReader, object: nil)
+        } else if route == ReadReminder.kahfRoute {
+            PendingRoute.requestKahf()
+            NotificationCenter.default.post(name: .fikrOpenReader, object: nil)
         }
         completionHandler()
     }

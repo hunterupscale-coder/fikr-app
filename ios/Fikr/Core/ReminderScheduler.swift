@@ -21,6 +21,21 @@ struct ReminderSettings: Codable, Equatable {
     var minute = 0
     /// A second reminder in the evening, only on days not yet read.
     var streakSaver = true
+    /// Friday morning: Surah Al-Kahf.
+    var kahfFriday = true
+
+    init() {}
+
+    // Settings saved before a field existed still load, with that field at its default.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? false
+        anchor = try c.decodeIfPresent(Anchor.self, forKey: .anchor) ?? .afterFajr
+        hour = try c.decodeIfPresent(Int.self, forKey: .hour) ?? 8
+        minute = try c.decodeIfPresent(Int.self, forKey: .minute) ?? 0
+        streakSaver = try c.decodeIfPresent(Bool.self, forKey: .streakSaver) ?? true
+        kahfFriday = try c.decodeIfPresent(Bool.self, forKey: .kahfFriday) ?? true
+    }
 
     private static let key = "reminderSettings"
 
@@ -52,6 +67,7 @@ enum ReminderScheduler {
         var isTodayRead: Bool
         var streak: Int
         var todayReference: String
+        var isKahfDoneToday = false
     }
 
     static func reschedule(_ context: Context, now: Date = Date()) {
@@ -71,8 +87,17 @@ enum ReminderScheduler {
         for offset in 0..<daysAhead {
             guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) else { continue }
             let isToday = offset == 0
-            if isToday && context.isTodayRead { continue }
             let dayIndex = calendar.ordinality(of: .day, in: .era, for: day) ?? offset
+
+            // Friday morning: Al-Kahf (even when today's ayah is already read).
+            if context.settings.kahfFriday, calendar.component(.weekday, from: day) == 6,
+               !(isToday && context.isKahfDoneToday),
+               let kahf = calendar.date(bySettingHour: kahfHour, minute: 0, second: 0, of: day), kahf > now {
+                result.append(request(id: "kahf.\(DayKey.today(day))", title: "It's Friday: Surah Al-Kahf",
+                                      body: kahfLine, at: kahf, route: ReadReminder.kahfRoute))
+            }
+
+            if isToday && context.isTodayRead { continue }
 
             if let anchor = anchorTime(on: day, context: context), anchor > now {
                 let body = isToday ? "\(anchorLines[dayIndex % anchorLines.count]) · \(context.todayReference)"
@@ -118,12 +143,16 @@ enum ReminderScheduler {
             withIdentifiers: ["\(prefix)anchor.\(key)", "\(prefix)saver.\(key)"])
     }
 
-    private static func request(id: String, title: String, body: String, at date: Date) -> UNNotificationRequest {
+    static let kahfHour = 10
+    static let kahfLine = "Whoever reads Al-Kahf on Friday, light shines for them between the two Fridays. · al-Hakim"
+
+    private static func request(id: String, title: String, body: String, at date: Date,
+                                route: String = ReadReminder.readerRoute) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        content.userInfo = [ReadReminder.routeKey: ReadReminder.readerRoute]
+        content.userInfo = [ReadReminder.routeKey: route]
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         return UNNotificationRequest(identifier: prefix + id, content: content,
                                      trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))

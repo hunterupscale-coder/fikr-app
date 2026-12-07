@@ -149,7 +149,10 @@ struct SurahReaderView: View {
                             Divider().overlay(Color.line)
                         }
                         .id(ayah.number)
-                        .onAppear { seenAyat.insert(ayah.number); visibleAyat.insert(ayah.number); countIfRead() }
+                        .onAppear {
+                            seenAyat.insert(ayah.number); visibleAyat.insert(ayah.number); countIfRead()
+                            if surah.number == 18 { model.noteKahf(ayat: [ayah.number]) }
+                        }
                         .onDisappear { visibleAyat.remove(ayah.number) }
                     }
 

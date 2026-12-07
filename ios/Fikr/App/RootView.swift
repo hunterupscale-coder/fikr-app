@@ -21,7 +21,11 @@ struct RootView: View {
             }
             .environmentObject(model)
         }
-        .onAppear { model.setPlus(store.hasPlus) }
+        .onAppear {
+            model.setPlus(store.hasPlus)
+            model.challengesReady = true
+            model.refreshStreak()
+        }
         .onChange(of: store.hasPlus) { model.setPlus($0) }
         .onReceive(NotificationCenter.default.publisher(for: .fikrOpenReader)) { _ in
             if model.isOnboarded { model.openReaderIfRequested() }

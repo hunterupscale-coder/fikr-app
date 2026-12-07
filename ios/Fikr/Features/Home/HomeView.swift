@@ -8,6 +8,7 @@ enum HomeRoute: Hashable {
     /// A surah opened at a given ayah (continue reading, bookmarks).
     case surahAt(Int, ayah: Int)
     case journal
+    case challenges
     case prayerSettings
 }
 
@@ -24,11 +25,14 @@ struct HomeView: View {
                     if model.shouldWelcomeBack { WelcomeBackCard() }
                     RamadanCard()
                     todayCard
+                    KahfCard()
                     StreakCard()
+                    ChallengeCard()
                     PrayerCard()
                     if model.readingPlan == .khatm && !model.isRamadanKhatmActive { khatmProgress }
                     continueReading
                     quranLink
+                    challengesLink
                     journalLink
                     pausing
                 }
@@ -46,6 +50,16 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $isShowingSettings) { SettingsView() }
+            .fullScreenCover(item: celebration) { challenge in
+                ChallengeCompleteView(challenge: challenge) { model.challengeToCelebrate = nil }
+                    .environmentObject(model)
+            }
+            .onChange(of: model.requestedSurah) { surah in
+                guard let surah else { return }
+                model.requestedSurah = nil
+                isShowingSettings = false
+                path = [.surahAt(surah, ayah: 1)]
+            }
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .quran: SurahListView()
@@ -53,6 +67,7 @@ struct HomeView: View {
                 case .surahAt(let number, let ayah):
                     SurahReaderView(surah: QuranContent.shared.surah(number), startAyah: ayah)
                 case .journal: JournalView()
+                case .challenges: ChallengesView()
                 case .prayerSettings: PrayerSettingsView()
                 }
             }
@@ -63,11 +78,40 @@ struct HomeView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("As-salamu alaykum").font(TFont.ui(14)).foregroundStyle(Color.inkSecondary)
-                Text("Today").font(TFont.serif(28, relativeTo: .largeTitle))
+                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                    .font(TFont.serif(28, relativeTo: .largeTitle))
+                Text(hijriDate).font(TFont.ui(14)).foregroundStyle(Color.inkSecondary)
             }
             Spacer()
             DawnMark(size: 44, showReflections: false)
         }
+    }
+
+    /// Waits until the reader is closed, so the celebration doesn't stack on top of it.
+    private var celebration: Binding<ChallengeEnrollment?> {
+        Binding(get: { model.isShowingReader ? nil : model.challengeToCelebrate },
+                set: { if $0 == nil { model.challengeToCelebrate = nil } })
+    }
+
+    private var hijriDate: String {
+        let shifted = Calendar.current.date(byAdding: .day, value: model.hijriOffset, to: Date()) ?? Date()
+        var style = Date.FormatStyle(date: .long, time: .omitted)
+        style.calendar = Calendar(identifier: .islamicUmmAlQura)
+        return shifted.formatted(style)
+    }
+
+    private var challengesLink: some View {
+        NavigationLink(value: HomeRoute.challenges) {
+            row(title: "Challenges", subtitle: challengesSubtitle, icon: "flag")
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var challengesSubtitle: String {
+        let done = model.finishedChallenges.filter(\.completed).count
+        if !model.activeChallenges.isEmpty { return "\(model.activeChallenges.count) running · Kahf Fridays" }
+        if done > 0 { return "\(done) completed · start another" }
+        return "40 days, Kahf Fridays and seasonal ones"
     }
 
     private var todayCard: some View {

@@ -36,6 +36,7 @@ struct StreakCard: View {
                 total("\(streak.lifetime)", "days read")
                 total("\(streak.best)", "best streak")
                 total("\(streak.thisMonth)", "this month")
+                total("\(model.journal.count)", model.journal.count == 1 ? "reflection" : "reflections")
             }
         }
         .padding(20)

@@ -86,12 +86,13 @@ struct SettingsView: View {
                             DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
                         }
                         Toggle("Evening streak saver", isOn: $model.reminderSettings.streakSaver)
+                        Toggle("Al-Kahf on Fridays", isOn: $model.reminderSettings.kahfFriday)
                     }
                 } header: {
                     Text("Reminders")
                 } footer: {
                     Text(model.reminderSettings.isEnabled
-                         ? "At most two a day, and none once today's reading is done. The evening one comes at 9 pm."
+                         ? "At most two a day, and none once today's reading is done. The evening one comes at 9 pm. Al-Kahf comes at 10 am on Fridays."
                          : "A gentle nudge for your daily reading. Never more than two a day.")
                 }
 
