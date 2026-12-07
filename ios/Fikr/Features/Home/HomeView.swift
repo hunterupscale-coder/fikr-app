@@ -92,7 +92,7 @@ struct HomeView: View {
         }
         switch model.readingPlan {
         case .daily:
-            return "About 2 minutes · why it was revealed, its meaning, the lesson for us"
+            return "About a minute · the ayah and what's in it for you"
         case .khatm:
             return "Next in your read-through · \(model.todayPortion.ayat.count) ayat"
         }

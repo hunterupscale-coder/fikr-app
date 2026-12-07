@@ -453,10 +453,10 @@ enum ReadingPlan: String, CaseIterable, Identifiable {
     case khatm
 
     var id: String { rawValue }
-    var title: String { self == .daily ? "An ayah, with its story" : "Read the whole Quran" }
+    var title: String { self == .daily ? "An ayah for you" : "Read the whole Quran" }
     var summary: String {
         switch self {
-        case .daily: return "A different ayah each pause: why it was revealed, what it means, and the lesson for us."
+        case .daily: return "A different ayah each pause, with what's in it for you today."
         case .khatm: return "Continue through the Quran in order, a few ayat at every pause, until you complete a khatm."
         }
     }

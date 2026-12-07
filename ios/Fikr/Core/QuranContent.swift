@@ -72,7 +72,7 @@ struct Portion: Hashable, Identifiable {
     var minimumReadSeconds: Int {
         var words = ayat.reduce(0) { $0 + $1.translation.split(separator: " ").count }
         if let insight {
-            let extra = [insight.reason, insight.context, insight.meaning, insight.takeaway].compactMap { $0 }
+            let extra = [insight.takeaway]
             words += extra.reduce(0) { $0 + $1.split(separator: " ").count }
         }
         return min(75, max(12, words / 4))

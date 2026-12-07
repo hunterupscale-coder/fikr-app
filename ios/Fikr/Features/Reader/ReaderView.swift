@@ -185,24 +185,14 @@ struct ReaderView: View {
     }
 }
 
-/// "Why it was revealed / Context", "What it means", "The take for us", and sources.
+/// "What's in it for you": the personal takeaway from the ayah.
+/// (The reason-for-revelation and meaning fields stay in the data but are not shown.)
 struct InsightSections: View {
     let insight: AyahInsight
     var surface: Surface = .day
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if let reason = insight.reason {
-                section("Why it was revealed", reason)
-            } else if let context = insight.context {
-                section("Context", context)
-            }
-            section("What it means", insight.meaning)
-            section("The take for us", insight.takeaway, emphasised: true)
-            Text("Sources: " + insight.sources.joined(separator: " · "))
-                .font(TFont.ui(12, relativeTo: .caption))
-                .foregroundStyle(surface.secondary)
-        }
+        section("What's in it for you", insight.takeaway, emphasised: true)
     }
 
     private func section(_ title: String, _ body: String, emphasised: Bool = false) -> some View {
