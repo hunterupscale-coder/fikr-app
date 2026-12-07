@@ -179,6 +179,7 @@ struct RamadanSettingsView: View {
                 Text("During Ramadan, each pause continues your khatm. Outside Ramadan, your usual reading plan applies.")
             }
         }
+        .brandedForm()
         .navigationTitle("Ramadan")
     }
 

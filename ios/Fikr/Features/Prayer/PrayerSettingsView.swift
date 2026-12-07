@@ -69,6 +69,7 @@ struct PrayerSettingsView: View {
                 }
             }
         }
+        .brandedForm()
         .navigationTitle("Prayer times")
     }
 

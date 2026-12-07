@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The dawn-over-the-horizon mark from the brand board.
 struct DawnMark: View {
@@ -74,6 +75,21 @@ struct SecondaryButton: View {
     }
 }
 
+/// Brand look for system Forms (Settings, Prayer, Ramadan): parchment behind the cards and
+/// sage instead of the stock blue.
+struct BrandedForm: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(Color.parchment.ignoresSafeArea())
+            .tint(Color.sage)
+    }
+}
+
+extension View {
+    func brandedForm() -> some View { modifier(BrandedForm()) }
+}
+
 struct Eyebrow: View {
     let text: String
     var color: Color = .sage
@@ -95,7 +111,10 @@ struct ChoiceRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            action()
+        } label: {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(TFont.ui(16, weight: .medium))

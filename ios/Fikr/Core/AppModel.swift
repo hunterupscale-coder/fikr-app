@@ -9,6 +9,7 @@ import WidgetKit
 final class AppModel: ObservableObject {
     private let shared = SharedStore.shared
     private let local = UserDefaults.standard
+    private let readingLog = ReadingLog.shared
 
     @Published var isOnboarded: Bool {
         didSet { local.set(isOnboarded, forKey: "isOnboarded") }
@@ -29,7 +30,32 @@ final class AppModel: ObservableObject {
     @Published var selection: FamilyActivitySelection {
         didSet { shared.selection = selection }
     }
+    /// Calendar days on which today's portion was finished (drives Firm mode's pause).
     @Published var completedDays: Set<String>
+    /// The reading streak (see StreakEngine for the rules).
+    @Published private(set) var streak = StreakEngine.State()
+    @Published private(set) var excusedPause: ExcusedPause?
+    @Published private(set) var readingDays: [String: ReadingDay] = [:]
+    /// Saved reflections, newest first.
+    @Published private(set) var journal: [JournalEntry] = []
+    /// True once completeReading has logged the current gate reading (finishReading then won't log it twice).
+    private var currentReadingLogged = false
+    @Published var reminderSettings: ReminderSettings {
+        didSet { reminderSettings.save(local); rescheduleReminders() }
+    }
+    /// Where free reading in a surah stopped, for "Continue reading".
+    @Published private(set) var lastSurahPosition: QuranPosition? {
+        didSet {
+            if let data = try? JSONEncoder().encode(lastSurahPosition) { local.set(data, forKey: "lastSurahPosition") }
+        }
+    }
+    @Published private(set) var bookmarks: [QuranPosition] {
+        didSet { if let data = try? JSONEncoder().encode(bookmarks) { local.set(data, forKey: "bookmarks") } }
+    }
+    /// After today's ayah is read, extra readings on the daily plan use this one (it changes after each).
+    @Published private(set) var extraInsightID: String {
+        didSet { local.set(extraInsightID, forKey: "extraInsightID"); refreshTodayReference() }
+    }
     @Published var readingPlan: ReadingPlan {
         didSet { local.set(readingPlan.rawValue, forKey: "readingPlan"); refreshTodayReference() }
     }
@@ -49,6 +75,7 @@ final class AppModel: ObservableObject {
         didSet {
             shared.prayerSettings = prayerSettings
             PrayerScheduler.refresh(settings: prayerSettings)
+            rescheduleReminders()
             PauseEngine.apply(reason: "Prayer settings changed")
             refreshActivePrayer()
         }
@@ -161,7 +188,38 @@ final class AppModel: ObservableObject {
             khatmPosition = .start
         }
         completedDays = SharedStore.shared.completedDays
+        extraInsightID = local.string(forKey: "extraInsightID") ?? ""
+        reminderSettings = ReminderSettings.load(local)
+        lastSurahPosition = local.data(forKey: "lastSurahPosition")
+            .flatMap { try? JSONDecoder().decode(QuranPosition?.self, from: $0) } ?? nil
+        bookmarks = local.data(forKey: "bookmarks")
+            .flatMap { try? JSONDecoder().decode([QuranPosition].self, from: $0) } ?? []
+        readingLog.migrate(completedDays: completedDays)
+        rolloverDailyAyah()
         refreshTodayReference()
+        refreshStreak()
+        rescheduleReminders()
+    }
+
+    // MARK: One ayah a day
+
+    /// On the daily plan, today's ayah stays the same all day; a new one comes the next day.
+    func rolloverDailyAyah() {
+        let today = DayKey.today()
+        let stored = local.string(forKey: "dailyAyahDay")
+        if stored != nil && stored != today {
+            recentInsightIDs = recentInsightIDs + [currentInsightID]
+            currentInsightID = QuranContent.shared.randomInsightID(excluding: recentInsightIDs) ?? currentInsightID
+        }
+        if stored != today || extraInsightID.isEmpty || extraInsightID == currentInsightID {
+            extraInsightID = QuranContent.shared.randomInsightID(excluding: recentInsightIDs + [currentInsightID]) ?? currentInsightID
+        }
+        local.set(today, forKey: "dailyAyahDay")
+    }
+
+    /// Today's ayah on the daily plan has been read: Home and the pause now offer another.
+    var isReadingExtra: Bool {
+        readingPlan == .daily && !isRamadanModeActive && isTodayCompleted
     }
 
     // MARK: Content
@@ -176,7 +234,8 @@ final class AppModel: ObservableObject {
         }
         switch readingPlan {
         case .daily:
-            return QuranContent.shared.insightPortion(id: currentInsightID) ?? QuranContent.shared.dailyPortion()
+            let id = isTodayCompleted ? extraInsightID : currentInsightID
+            return QuranContent.shared.insightPortion(id: id) ?? QuranContent.shared.dailyPortion()
         case .khatm: return QuranContent.shared.khatmPortion(at: khatmPosition, size: ayatPerSession)
         }
     }
@@ -203,21 +262,135 @@ final class AppModel: ObservableObject {
 
     var isTodayCompleted: Bool { completedDays.contains(DayKey.today()) }
 
-    /// Consecutive days ending today (or yesterday, so the count isn't lost before today's reading).
-    var currentStreak: Int {
-        let calendar = Calendar(identifier: .gregorian)
-        var day = Date()
-        if !completedDays.contains(DayKey.today(day)) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }
-            day = yesterday
+    /// Days in the current streak (grace and excused days keep it, but don't add to it).
+    var currentStreak: Int { streak.current }
+
+    /// Recomputes the streak (on launch, after reading, and when the app comes back: the day may have turned).
+    func refreshStreak() {
+        let today = DayKey.today()
+        readingDays = readingLog.days
+        excusedPause = readingLog.activePause(today: today)
+        streak = readingLog.streak(today: today)
+        journal = readingLog.journalEntries
+        let recent = (0..<14).map { DayMath.adding(-$0, to: today) }.filter { readingLog.isRead($0) }
+        let maghrib = PrayerCalculator.times(on: Date(), settings: prayerSettings).first { $0.salah == .maghrib }?.date
+        let snapshot = StreakSnapshot(current: streak.current, readDays: recent, graceLeft: streak.graceLeft,
+                                      maghrib: maghrib, writtenOn: today)
+        if snapshot.save() { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    /// Today's Fajr, when prayer times are set up (ends the late-night window that still counts for yesterday).
+    private var todaysFajr: Date? {
+        PrayerCalculator.times(on: Date(), settings: prayerSettings).first { $0.salah == .fajr }?.date
+    }
+
+    /// Records a reading toward the streak. Before Fajr it still counts for yesterday if yesterday is unread.
+    private func logReading(ayat: Int, seconds: Int, source: ReadingSource, journal: JournalEntry? = nil) {
+        let log = readingLog
+        let day = StreakEngine.creditDay(now: Date(), fajr: todaysFajr) { log.isRead($0) }
+        log.record(day: day, ayat: ayat, seconds: seconds, source: source, journal: journal)
+        refreshStreak()
+        if streak.isTodayRead { ReminderScheduler.cancelToday() }
+        rescheduleReminders()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// What the completion screen celebrates.
+    struct CompletionMoment: Equatable {
+        /// Streak after this reading.
+        var day: Int
+        /// This reading added a new day (false for a second reading on the same day).
+        var isNewDay: Bool
+        var milestone: Int?
+        /// This reading finished the whole Quran.
+        var completedKhatm: Bool
+    }
+
+    /// Logs a gate reading (time read and the reflection) and returns what to celebrate.
+    /// The unlock and the move to the next portion happen afterwards, in finishReading.
+    func completeReading(portion: Portion, seconds: Int, answer: String?) -> CompletionMoment {
+        let before = streak
+        let trimmed = answer?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let entry = trimmed.isEmpty ? nil : JournalEntry(date: Date(), reference: portion.reference,
+                                                          question: portion.reflection, answer: trimmed)
+        logReading(ayat: portion.ayat.count, seconds: seconds, source: .portion, journal: entry)
+        currentReadingLogged = true
+        let finishesKhatm = isReadingThrough
+            && QuranContent.shared.position(after: portion) == .start && khatmPosition != .start
+        let isNewDay = streak.lifetime > before.lifetime
+        return CompletionMoment(day: streak.current, isNewDay: isNewDay,
+                                milestone: isNewDay ? StreakEngine.milestone(from: before.current, to: streak.current) : nil,
+                                completedKhatm: finishesKhatm)
+    }
+
+    /// Keeps the week's reminders in step with today's reading and the settings.
+    func rescheduleReminders() {
+        ReminderScheduler.reschedule(.init(settings: reminderSettings, prayerSettings: prayerSettings,
+                                           isTodayRead: streak.isTodayRead, streak: streak.current,
+                                           todayReference: todayPortion.reference))
+    }
+
+    // MARK: Continue reading and bookmarks
+
+    func saveSurahPosition(surah: Int, ayah: Int) {
+        lastSurahPosition = QuranPosition(surah: surah, ayah: ayah)
+    }
+
+    func isBookmarked(surah: Int, ayah: Int) -> Bool {
+        bookmarks.contains(QuranPosition(surah: surah, ayah: ayah))
+    }
+
+    func toggleBookmark(surah: Int, ayah: Int) {
+        let position = QuranPosition(surah: surah, ayah: ayah)
+        if let index = bookmarks.firstIndex(of: position) {
+            bookmarks.remove(at: index)
+        } else {
+            bookmarks.insert(position, at: 0)
         }
-        var streak = 0
-        while completedDays.contains(DayKey.today(day)) {
-            streak += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
-        }
-        return streak
+    }
+
+    /// The first reflection in onboarding is day one of the streak (it doesn't open any apps).
+    func recordOnboardingReading(ayat: Int, seconds: Int) {
+        logReading(ayat: ayat, seconds: seconds, source: .portion)
+    }
+
+    /// Free reading in a surah counts once the user has read at least `minimumSurahAyat` ayat.
+    static let minimumSurahAyat = 5
+
+    func recordSurahReading(ayat: Int, seconds: Int) {
+        logReading(ayat: ayat, seconds: seconds, source: .surah)
+    }
+
+    // MARK: Excused pause
+
+    func startExcusedPause(_ reason: ExcusedPause.Reason) {
+        readingLog.startPause(reason: reason, today: DayKey.today())
+        refreshStreak()
+    }
+
+    func endExcusedPause() {
+        readingLog.endPause(today: DayKey.today())
+        refreshStreak()
+    }
+
+    /// Last day of the running pause (it stops on its own after StreakEngine.maxExcusedDays).
+    var excusedPauseLastDay: Date? {
+        guard let pause = excusedPause else { return nil }
+        return DayMath.startOfDay(DayMath.adding(StreakEngine.maxExcusedDays - 1, to: pause.start))
+    }
+
+    // MARK: Welcome back
+
+    /// After a streak of 3+ days ended in the last week, Home welcomes the user back once.
+    var shouldWelcomeBack: Bool {
+        guard let brokenOn = streak.brokenOn, streak.lastBrokenStreak >= 3,
+              streak.current <= 1, readingLog.welcomeBackSeen != brokenOn else { return false }
+        return DayMath.days(from: brokenOn, to: DayKey.today()) <= 7
+    }
+
+    func dismissWelcomeBack() {
+        objectWillChange.send()
+        readingLog.welcomeBackSeen = streak.brokenOn
     }
 
     var pausedItemCount: Int {
@@ -268,10 +441,11 @@ final class AppModel: ObservableObject {
     }
 
     func finishReading(_ choice: AfterReading) {
-        if readingPlan == .daily && !isRamadanModeActive {
-            // Next pause brings a different random ayah.
-            recentInsightIDs = recentInsightIDs + [currentInsightID]
-            currentInsightID = QuranContent.shared.randomInsightID(excluding: recentInsightIDs) ?? currentInsightID
+        let portionRead = todayPortion
+        if isReadingExtra {
+            // Today's ayah stays for the day; the next extra reading brings a different one.
+            recentInsightIDs = recentInsightIDs + [extraInsightID]
+            extraInsightID = QuranContent.shared.randomInsightID(excluding: recentInsightIDs + [currentInsightID]) ?? extraInsightID
         }
         if isReadingThrough {
             let next = QuranContent.shared.position(after: todayPortion)
@@ -280,6 +454,11 @@ final class AppModel: ObservableObject {
         }
         shared.markTodayCompleted()
         completedDays = shared.completedDays
+        if !currentReadingLogged {
+            logReading(ayat: portionRead.ayat.count, seconds: 0, source: .portion)
+        }
+        currentReadingLogged = false
+        refreshTodayReference()
 
         // Gentle: "Continue" opens the apps for a short window. Firm: today's reading being done
         // opens them until midnight. Either way the pause rule (PauseEngine) decides, and a prayer

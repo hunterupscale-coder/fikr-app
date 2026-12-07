@@ -5,6 +5,9 @@ import SwiftUI
 enum HomeRoute: Hashable {
     case quran
     case surah(Int)
+    /// A surah opened at a given ayah (continue reading, bookmarks).
+    case surahAt(Int, ayah: Int)
+    case journal
     case prayerSettings
 }
 
@@ -18,12 +21,15 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                    if model.shouldWelcomeBack { WelcomeBackCard() }
                     RamadanCard()
                     todayCard
+                    StreakCard()
                     PrayerCard()
-                    stats
                     if model.readingPlan == .khatm && !model.isRamadanKhatmActive { khatmProgress }
+                    continueReading
                     quranLink
+                    journalLink
                     pausing
                 }
                 .padding(.horizontal, 24)
@@ -44,6 +50,9 @@ struct HomeView: View {
                 switch route {
                 case .quran: SurahListView()
                 case .surah(let number): SurahReaderView(surah: QuranContent.shared.surah(number))
+                case .surahAt(let number, let ayah):
+                    SurahReaderView(surah: QuranContent.shared.surah(number), startAyah: ayah)
+                case .journal: JournalView()
                 case .prayerSettings: PrayerSettingsView()
                 }
             }
@@ -64,7 +73,8 @@ struct HomeView: View {
     private var todayCard: some View {
         let portion = model.todayPortion
         return VStack(alignment: .leading, spacing: 14) {
-            Eyebrow(text: "Today's ayah · \(portion.reference)", color: .gold)
+            Eyebrow(text: model.isReadingExtra ? "Today's ayah ✓ · another for you" : "Today's ayah · \(portion.reference)",
+                    color: .gold)
             Text(portion.ayat.first?.arabic ?? "")
                 .font(TFont.quran(24))
                 .lineLimit(3)
@@ -74,7 +84,7 @@ struct HomeView: View {
             Text(cardSubtitle)
                 .font(TFont.ui(15)).foregroundStyle(Color.creamSecondary)
             Button { model.isShowingReader = true } label: {
-                Text(model.isTodayCompleted ? "Read again" : "Read now")
+                Text(model.isReadingExtra ? "Read another" : model.isTodayCompleted ? "Read again" : "Read now")
                     .font(TFont.ui(16, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(Color.ink)
@@ -87,6 +97,9 @@ struct HomeView: View {
     }
 
     private var cardSubtitle: String {
+        if model.isReadingExtra {
+            return "\(model.todayPortion.reference) · whenever you like"
+        }
         if model.isReadingThrough {
             return "Next in your read-through · \(model.todayPortion.ayat.count) ayat"
         }
@@ -107,6 +120,43 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder
+    private var continueReading: some View {
+        if let position = model.lastSurahPosition {
+            let surah = QuranContent.shared.surah(position.surah)
+            NavigationLink(value: HomeRoute.surahAt(position.surah, ayah: position.ayah)) {
+                row(title: "Continue \(surah.name)", subtitle: "\(surah.number):\(position.ayah) · where you stopped",
+                    icon: "book")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var journalLink: some View {
+        NavigationLink(value: HomeRoute.journal) {
+            row(title: "Journal",
+                subtitle: model.journal.isEmpty ? "Your reflections, kept on this phone"
+                    : "\(model.journal.count) reflection\(model.journal.count == 1 ? "" : "s") · only on this phone",
+                icon: "text.book.closed")
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func row(title: String, subtitle: String, icon: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.system(size: 18)).foregroundStyle(Color.sage).frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(TFont.ui(16, weight: .semibold))
+                Text(subtitle).font(TFont.ui(13)).foregroundStyle(Color.inkSecondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(Color.inkSecondary)
+        }
+        .padding(18)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
+    }
+
     private var quranLink: some View {
         NavigationLink(value: HomeRoute.quran) {
             HStack {
@@ -124,33 +174,26 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private var stats: some View {
-        HStack(spacing: 10) {
-            stat("\(model.currentStreak)", model.currentStreak == 1 ? "day with the Quran" : "days with the Quran")
-            stat("\(model.completedDays.count)", "reflections")
-            stat("\(model.pausedItemCount)", "apps paused")
-        }
-    }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(TFont.serif(28, relativeTo: .title)).monospacedDigit()
-            Text(label).font(TFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.inkSecondary)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.line))
-    }
-
     private var pausing: some View {
         VStack(alignment: .leading, spacing: 8) {
             Eyebrow(text: "Pausing · \(model.mode.title) mode")
             Text(model.pauseState.summary).font(TFont.ui(16, weight: .semibold))
             Text(model.mode.summary).font(TFont.ui(15)).foregroundStyle(Color.inkSecondary)
             if !model.isScreenTimeAuthorized {
-                Text("Screen Time access is off, so apps aren't being paused. Turn it on in Settings.")
-                    .font(TFont.ui(14)).foregroundStyle(Color.amberText)
+                HStack(alignment: .center, spacing: 12) {
+                    Text("Screen Time access is off, so apps aren't being paused.")
+                        .font(TFont.ui(14)).foregroundStyle(Color.amberText)
+                    Spacer(minLength: 0)
+                    Button("Turn on") {
+                        Task {
+                            if await model.requestScreenTimeAuthorization() { model.activatePause() }
+                        }
+                    }
+                    .font(TFont.ui(14, weight: .semibold))
+                    .foregroundStyle(Color.parchment)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.amberText, in: Capsule())
+                }
             }
         }
     }

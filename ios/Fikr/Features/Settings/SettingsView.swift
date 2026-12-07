@@ -9,6 +9,19 @@ struct SettingsView: View {
     @State private var isShowingPaywall = false
     @ObservedObject private var recitations = RecitationService.shared
 
+    private var reminderTime: Binding<Date> {
+        Binding(
+            get: {
+                Calendar.current.date(bySettingHour: model.reminderSettings.hour,
+                                      minute: model.reminderSettings.minute, second: 0, of: Date()) ?? Date()
+            },
+            set: { date in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                model.reminderSettings.hour = c.hour ?? 8
+                model.reminderSettings.minute = c.minute ?? 0
+            })
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -56,6 +69,49 @@ struct SettingsView: View {
                     Text("Take a break")
                 } footer: {
                     Text("Opens your chosen apps without reading. Prayer-time pauses still apply.")
+                }
+
+                Section {
+                    Toggle("Daily reminder", isOn: Binding(
+                        get: { model.reminderSettings.isEnabled },
+                        set: { on in
+                            if on { Task { await model.requestNotificationPermission() } }
+                            model.reminderSettings.isEnabled = on
+                        }))
+                    if model.reminderSettings.isEnabled {
+                        Picker("When", selection: $model.reminderSettings.anchor) {
+                            ForEach(ReminderSettings.Anchor.allCases) { Text($0.title).tag($0) }
+                        }
+                        if model.reminderSettings.anchor == .custom {
+                            DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
+                        }
+                        Toggle("Evening streak saver", isOn: $model.reminderSettings.streakSaver)
+                    }
+                } header: {
+                    Text("Reminders")
+                } footer: {
+                    Text(model.reminderSettings.isEnabled
+                         ? "At most two a day, and none once today's reading is done. The evening one comes at 9 pm."
+                         : "A gentle nudge for your daily reading. Never more than two a day.")
+                }
+
+                Section {
+                    if let pause = model.excusedPause, let last = model.excusedPauseLastDay {
+                        LabeledContent("Paused for \(pause.reason.title.lowercased())",
+                                       value: "until \(last.formatted(.dateTime.day().month()))")
+                        Button("End the pause") { model.endExcusedPause() }
+                    } else {
+                        Menu("Pause my streak") {
+                            ForEach(ExcusedPause.Reason.allCases) { reason in
+                                Button(reason.title) { model.startExcusedPause(reason) }
+                            }
+                        }
+                    }
+                    NavigationLink("Journal") { JournalView() }
+                } header: {
+                    Text("Streak")
+                } footer: {
+                    Text("For days you can't read: menstruation, illness or travel. Up to \(StreakEngine.maxExcusedDays) days. Your streak is kept and these days don't count against it.")
                 }
 
                 Section("Prayer times") {
@@ -129,6 +185,7 @@ struct SettingsView: View {
                         .font(.footnote)
                 }
             }
+            .brandedForm()
             .navigationTitle("Settings")
             .task { await recitations.loadReciters() }
             .toolbar {

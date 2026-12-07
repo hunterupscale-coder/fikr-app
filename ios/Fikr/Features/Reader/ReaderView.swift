@@ -23,6 +23,9 @@ struct ReaderView: View {
     @State private var reachedEnd = false
     @State private var isReflecting = false
     @State private var chosenReflection: String?
+    @State private var note = ""
+    @State private var moment: AppModel.CompletionMoment?
+    @FocusState private var isNoteFocused: Bool
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     private var surface: Surface { context == .onboarding ? .day : .night }
@@ -31,13 +34,19 @@ struct ReaderView: View {
     var body: some View {
         ZStack {
             surface.background.ignoresSafeArea()
-            if isReflecting && context == .gate {
+            if let moment, context == .gate {
+                CompletionView(moment: moment,
+                               primaryTitle: "I'm done for now", secondaryTitle: continueTitle,
+                               onPrimary: { onFinish(.stayPaused) }, onSecondary: { onFinish(.openApps) })
+                    .transition(.opacity)
+            } else if isReflecting && context == .gate {
                 reflect
             } else {
                 reading
             }
         }
         .foregroundStyle(surface.text)
+        .animation(.easeInOut(duration: 0.35), value: moment)
         .sheet(isPresented: $isShowingPaywall) {
             PaywallView(context: .settings) { isShowingPaywall = false }
         }
@@ -104,6 +113,7 @@ struct ReaderView: View {
 
             PrimaryButton(title: buttonTitle, surface: surface, isEnabled: canFinish) {
                 if context == .onboarding {
+                    model.recordOnboardingReading(ayat: portion.ayat.count, seconds: secondsRead)
                     onFinish(.stayPaused)
                 } else {
                     isReflecting = true
@@ -156,26 +166,58 @@ struct ReaderView: View {
     private let reflectionOptions = [
         "I need more dhikr in my day",
         "I've been looking for rest in the wrong places",
-        "Remember Allah before I reach for my phone",
-        "Something else"
+        "Remember Allah before I reach for my phone"
     ]
 
+    /// The passage's own question, with quick picks or the user's own words. Saved in the Journal.
     private var reflect: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("What stayed with you?").font(TFont.serif(32, relativeTo: .largeTitle)).padding(.bottom, 8)
-            ForEach(reflectionOptions, id: \.self) { option in
-                ChoiceRow(title: option, isSelected: chosenReflection == option, surface: .night) {
-                    chosenReflection = option
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Eyebrow(text: "Reflect · \(portion.reference)", color: .gold)
+                Text(portion.reflection)
+                    .font(TFont.serif(28, relativeTo: .title))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                ForEach(reflectionOptions, id: \.self) { option in
+                    ChoiceRow(title: option, isSelected: chosenReflection == option && note.isEmpty, surface: .night) {
+                        chosenReflection = chosenReflection == option ? nil : option
+                        note = ""
+                        isNoteFocused = false
+                    }
                 }
+                TextField("", text: $note,
+                          prompt: Text("Or in your own words…").foregroundColor(surface.secondary),
+                          axis: .vertical)
+                    .font(TFont.ui(16))
+                    .lineLimit(2...5)
+                    .focused($isNoteFocused)
+                    .padding(16)
+                    .background(surface.card, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(isNoteFocused ? surface.accent : surface.line))
+                    .contentShape(RoundedRectangle(cornerRadius: 16))
+                    .onTapGesture { isNoteFocused = true }
+                    .onChange(of: note) { text in if !text.isEmpty { chosenReflection = nil } }
+                Text("Saved only on this phone, in your Journal.")
+                    .font(TFont.ui(13)).foregroundStyle(surface.secondary)
             }
-            Text("Saved only on this phone.").font(TFont.ui(13)).foregroundStyle(surface.secondary)
-            Spacer()
-            PrimaryButton(title: "I'm done for now", surface: .night) { onFinish(.stayPaused) }
-            SecondaryButton(title: continueTitle, surface: .night) { onFinish(.openApps) }
+            .padding(.horizontal, 24)
+            .padding(.top, 56)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 72)
-        .padding(.bottom, 16)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            PrimaryButton(title: answer == nil ? "Finish" : "Save and finish", surface: .night) {
+                isNoteFocused = false
+                moment = model.completeReading(portion: portion, seconds: secondsRead, answer: answer)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
+            .background(surface.background)
+        }
+    }
+
+    private var answer: String? {
+        let typed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? chosenReflection : typed
     }
 
     private var continueTitle: String {

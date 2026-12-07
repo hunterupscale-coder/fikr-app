@@ -4,7 +4,7 @@ import FamilyControls
 /// Onboarding, mirroring the approved prototype. Every answer becomes a setting.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, intention, language, hardestApp, estimate, mirror, mode, plan, prayer, privacy, permission, chooseApps, firstReflection, paywall
+        case welcome, intention, language, hardestApp, estimate, mirror, mode, plan, prayer, privacy, permission, chooseApps, reminder, firstReflection, paywall
     }
 
     @EnvironmentObject private var model: AppModel
@@ -34,6 +34,7 @@ struct OnboardingFlow: View {
                 case .privacy: privacy
                 case .permission: permission
                 case .chooseApps: chooseApps
+                case .reminder: reminderStep
                 case .firstReflection: firstReflection
                 case .paywall: paywall
                 }
@@ -355,7 +356,6 @@ struct OnboardingFlow: View {
                  if model.pausedItemCount == 0 {
                      isPickerPresented = true
                  } else {
-                     Task { await model.requestNotificationPermission() }
                      next()
                  }
              }) {
@@ -370,6 +370,35 @@ struct OnboardingFlow: View {
             }
         }
         .familyActivityPicker(isPresented: $isPickerPresented, selection: $model.selection)
+    }
+
+    private var reminderStep: some View {
+        page(eyebrow: "A daily nudge",
+             title: "When should we remind you?",
+             subtitle: "One gentle reminder a day, plus an evening one only if you haven't read yet. You can change this anytime.",
+             cta: model.reminderSettings.isEnabled ? "Turn on reminders" : "Continue without reminders",
+             action: {
+                 // The notification permission also lets the pause screen link to today's ayah.
+                 Task {
+                     await model.requestNotificationPermission()
+                     model.rescheduleReminders()
+                 }
+                 next()
+             }) {
+            VStack(spacing: 10) {
+                ForEach([ReminderSettings.Anchor.afterFajr, .afterIsha], id: \.self) { anchor in
+                    ChoiceRow(title: anchor.title,
+                              subtitle: anchor == .afterFajr ? "Start the day with the Quran" : "End the day with the Quran",
+                              isSelected: model.reminderSettings.isEnabled && model.reminderSettings.anchor == anchor) {
+                        model.reminderSettings.anchor = anchor
+                        model.reminderSettings.isEnabled = true
+                    }
+                }
+                ChoiceRow(title: "No reminders", isSelected: !model.reminderSettings.isEnabled) {
+                    model.reminderSettings.isEnabled = false
+                }
+            }
+        }
     }
 
     private var firstReflection: some View {
