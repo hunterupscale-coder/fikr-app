@@ -123,6 +123,15 @@ final class ReadingLog {
         days = all
     }
 
+    /// Adds a journal entry without counting a reading (e.g. a finished challenge).
+    func addJournal(_ entry: JournalEntry, day: String) {
+        var all = days
+        var value = all[day] ?? ReadingDay()
+        value.journal = (value.journal ?? []) + [entry]
+        all[day] = value
+        days = all
+    }
+
     /// Every journal entry, newest first.
     var journalEntries: [JournalEntry] {
         days.values.flatMap { $0.journal ?? [] }.sorted { $0.date > $1.date }

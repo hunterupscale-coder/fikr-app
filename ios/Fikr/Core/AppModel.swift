@@ -9,7 +9,7 @@ import WidgetKit
 final class AppModel: ObservableObject {
     private let shared = SharedStore.shared
     private let local = UserDefaults.standard
-    private let readingLog = ReadingLog.shared
+    let readingLog = ReadingLog.shared
 
     @Published var isOnboarded: Bool {
         didSet { local.set(isOnboarded, forKey: "isOnboarded") }
@@ -35,9 +35,9 @@ final class AppModel: ObservableObject {
     /// The reading streak (see StreakEngine for the rules).
     @Published private(set) var streak = StreakEngine.State()
     @Published private(set) var excusedPause: ExcusedPause?
-    @Published private(set) var readingDays: [String: ReadingDay] = [:]
+    @Published var readingDays: [String: ReadingDay] = [:]
     /// Saved reflections, newest first.
-    @Published private(set) var journal: [JournalEntry] = []
+    @Published var journal: [JournalEntry] = []
     /// True once completeReading has logged the current gate reading (finishReading then won't log it twice).
     private var currentReadingLogged = false
     @Published var reminderSettings: ReminderSettings {
@@ -56,6 +56,24 @@ final class AppModel: ObservableObject {
     @Published private(set) var extraInsightID: String {
         didSet { local.set(extraInsightID, forKey: "extraInsightID"); refreshTodayReference() }
     }
+    // Challenges and Kahf Fridays (on this phone only).
+    @Published var challenges: [ChallengeEnrollment] {
+        didSet { local.set(try? JSONEncoder().encode(challenges), forKey: "challenges") }
+    }
+    @Published var kahfFridays: Set<String> {
+        didSet { local.set(Array(kahfFridays), forKey: "kahfFridays") }
+    }
+    /// Ayat of Al-Kahf seen today: [day key: ayah numbers].
+    @Published var kahfAyat: [String: [Int]] {
+        didSet { local.set(try? JSONEncoder().encode(kahfAyat), forKey: "kahfAyat") }
+    }
+    /// A challenge just completed, waiting to be celebrated on Home.
+    @Published var challengeToCelebrate: ChallengeEnrollment?
+    /// Set when the first screen appears; challenges are only closed after that.
+    var challengesReady = false
+    /// A surah to open on Home (from the Kahf reminder).
+    @Published var requestedSurah: Int?
+
     @Published var readingPlan: ReadingPlan {
         didSet { local.set(readingPlan.rawValue, forKey: "readingPlan"); refreshTodayReference() }
     }
@@ -194,6 +212,11 @@ final class AppModel: ObservableObject {
             .flatMap { try? JSONDecoder().decode(QuranPosition?.self, from: $0) } ?? nil
         bookmarks = local.data(forKey: "bookmarks")
             .flatMap { try? JSONDecoder().decode([QuranPosition].self, from: $0) } ?? []
+        challenges = local.data(forKey: "challenges")
+            .flatMap { try? JSONDecoder().decode([ChallengeEnrollment].self, from: $0) } ?? []
+        kahfFridays = Set(local.stringArray(forKey: "kahfFridays") ?? [])
+        kahfAyat = local.data(forKey: "kahfAyat")
+            .flatMap { try? JSONDecoder().decode([String: [Int]].self, from: $0) } ?? [:]
         readingLog.migrate(completedDays: completedDays)
         rolloverDailyAyah()
         refreshTodayReference()
@@ -256,6 +279,7 @@ final class AppModel: ObservableObject {
             translation: portion.ayat.prefix(2).map(\.translation).joined(separator: " "),
             takeaway: portion.insight?.takeaway)
         if snapshot.save() { WidgetCenter.shared.reloadAllTimelines() }
+        evaluateChallenges()
     }
 
     // MARK: Stats (all on-device)
@@ -327,7 +351,8 @@ final class AppModel: ObservableObject {
     func rescheduleReminders() {
         ReminderScheduler.reschedule(.init(settings: reminderSettings, prayerSettings: prayerSettings,
                                            isTodayRead: streak.isTodayRead, streak: streak.current,
-                                           todayReference: todayPortion.reference))
+                                           todayReference: todayPortion.reference,
+                                           isKahfDoneToday: kahfFridays.contains(DayKey.today())))
     }
 
     // MARK: Continue reading and bookmarks
@@ -603,10 +628,12 @@ final class AppModel: ObservableObject {
 
     func handle(url: URL) {
         if url.host == ReadReminder.readerRoute { isShowingReader = true }
+        if url.host == ReadReminder.kahfRoute { requestedSurah = 18 }
     }
 
     func openReaderIfRequested() {
         if PendingRoute.consumeReader() { isShowingReader = true }
+        if PendingRoute.consumeKahf() { requestedSurah = 18 }
     }
 }
 
@@ -617,6 +644,12 @@ enum PendingRoute {
     static func consumeReader() -> Bool {
         defer { reader = false }
         return reader
+    }
+    private static var kahf = false
+    static func requestKahf() { kahf = true }
+    static func consumeKahf() -> Bool {
+        defer { kahf = false }
+        return kahf
     }
 }
 

@@ -72,7 +72,7 @@ struct OnboardingFlow: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.line)
                     Capsule().fill(Color.amber)
-                        .frame(width: proxy.size.width * CGFloat(step.rawValue) / CGFloat(Step.chooseApps.rawValue))
+                        .frame(width: proxy.size.width * CGFloat(step.rawValue) / CGFloat(Step.reminder.rawValue))
                 }
             }
             .frame(height: 4)

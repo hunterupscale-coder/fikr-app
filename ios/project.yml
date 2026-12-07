@@ -185,6 +185,7 @@ targets:
     sources:
       - path: FikrTests
       - path: Shared/StreakEngine.swift
+      - path: Shared/Challenges.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.tests

@@ -6,6 +6,8 @@ import UserNotifications
 enum ReadReminder {
     static let routeKey = "route"
     static let readerRoute = "reader"
+    /// Opens Surah Al-Kahf (the Friday reminder).
+    static let kahfRoute = "kahf"
 
     static func postNow() {
         let content = UNMutableNotificationContent()
