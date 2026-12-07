@@ -14,6 +14,9 @@ packages:
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm
     exactVersion: 5.103.2
+  TelemetryDeck:
+    url: https://github.com/TelemetryDeck/SwiftSDK
+    exactVersion: 2.14.2
 
 settings:
   base:
@@ -29,12 +32,14 @@ settings:
     # Fikr API server (backend/, Cloudflare Worker), e.g. https://fikr-api.<you>.workers.dev
     # Empty = recitation audio hidden.
     FIKR_API_URL: "https://fikr-api.fikrapp.workers.dev"
+    # TelemetryDeck app ID for anonymous usage counts. Empty = nothing is sent.
+    TELEMETRYDECK_APP_ID: ""
     TARGETED_DEVICE_FAMILY: "1"
   configs:
     Debug:
       REVENUECAT_API_KEY: test_LjSPAXMInlokMnoguTvrMlbjbrS
     Release:
-      REVENUECAT_API_KEY: ""
+      REVENUECAT_API_KEY: appl_rsSpJuTuCAIngTVMyAVwBifdwvW
 
 targets:
   Fikr:
@@ -50,13 +55,12 @@ targets:
         CFBundleDisplayName: Fikr
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
         FikrAPIURL: $(FIKR_API_URL)
+        TelemetryDeckAppID: $(TELEMETRYDECK_APP_ID)
         UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: Parchment
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # The brand palette is fixed (parchment by day, night palette in the reader), so keep system
-        # controls light too instead of a half-dark look. A full dark-mode mapping can come later.
-        UIUserInterfaceStyle: Light
         NSLocationWhenInUseUsageDescription: Fikr uses your approximate location once to calculate prayer times on your phone. It is never sent anywhere.
         UIAppFonts:
           - AmiriQuran-Regular.ttf
@@ -80,6 +84,8 @@ targets:
       - package: Adhan
       - package: RevenueCat
         product: RevenueCat
+      - package: TelemetryDeck
+        product: TelemetryDeck
       - target: FikrWidget
       - target: ShieldConfiguration
       - target: ShieldAction
@@ -161,6 +167,7 @@ targets:
       - path: FikrWidget
       - path: Shared/AppGroup.swift
       - path: Shared/WidgetSnapshot.swift
+      - path: Shared/RamadanActivityAttributes.swift
       - path: Fikr/Resources/Fonts/AmiriQuran-Regular.ttf
         buildPhase: resources
     info:

@@ -4,7 +4,7 @@ import FamilyControls
 /// Onboarding, mirroring the approved prototype. Every answer becomes a setting.
 struct OnboardingFlow: View {
     enum Step: Int, CaseIterable {
-        case welcome, intention, language, hardestApp, estimate, mirror, mode, plan, prayer, privacy, permission, chooseApps, reminder, firstReflection, paywall
+        case welcome, intention, language, hardestApp, estimate, mirror, mode, plan, dailyGoal, prayer, privacy, permission, chooseApps, reminder, firstReflection, paywall
     }
 
     @EnvironmentObject private var model: AppModel
@@ -30,6 +30,7 @@ struct OnboardingFlow: View {
                 case .mirror: mirror
                 case .mode: modeStep
                 case .plan: planStep
+                case .dailyGoal: dailyGoalStep
                 case .prayer: prayerStep
                 case .privacy: privacy
                 case .permission: permission
@@ -209,10 +210,10 @@ struct OnboardingFlow: View {
                     Text("Just 5 minutes a day with the Quran is 30 hours a year of reflection — taken from the scroll, not from your life.")
                         .font(TFont.ui(18))
                 }
-                .foregroundStyle(Color.parchment)
+                .foregroundStyle(Color.heroText)
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.ink, in: RoundedRectangle(cornerRadius: 24))
+                .background(Color.heroCard, in: RoundedRectangle(cornerRadius: 24))
             }
         }
     }
@@ -240,6 +241,22 @@ struct OnboardingFlow: View {
                     }
                 }
                 Text("The whole Quran is always free to read in the app, whichever you choose.")
+                    .font(TFont.ui(14)).foregroundStyle(Color.inkSecondary).padding(.top, 6)
+            }
+        }
+    }
+
+    /// The daily minimum: small on purpose. One portion always keeps the streak.
+    private var dailyGoalStep: some View {
+        page(eyebrow: "Your daily minimum", title: "How much each day?",
+             subtitle: "Pick something you can do on your busiest day. One portion always keeps your streak; the goal just fills a ring.") {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(DailyGoal.allCases) { goal in
+                    ChoiceRow(title: goal.title, subtitle: goal.detail, isSelected: model.dailyGoal == goal) {
+                        model.dailyGoal = goal
+                    }
+                }
+                Text("“The most beloved deeds to Allah are those done consistently, even if small.” · Bukhari")
                     .font(TFont.ui(14)).foregroundStyle(Color.inkSecondary).padding(.top, 6)
             }
         }

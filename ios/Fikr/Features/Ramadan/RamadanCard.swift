@@ -166,6 +166,14 @@ struct RamadanSettingsView: View {
             } footer: {
                 Text("Automatic follows the Umm al-Qura calendar. Adjust by a day or two to match moon sighting where you live.")
             }
+            .listRowBackground(Color.card)
+
+            Section {
+                Toggle("Iftar countdown on the Lock Screen", isOn: $model.ramadanLiveActivity)
+            } footer: {
+                Text("A Live Activity with the time to iftar or suhoor and your juz for the day, while Ramadan mode is on.")
+            }
+            .listRowBackground(Color.card)
 
             Section {
                 Toggle("Ramadan khatm (one juz a day)", isOn: $model.ramadanKhatm)
@@ -178,6 +186,7 @@ struct RamadanSettingsView: View {
             } footer: {
                 Text("During Ramadan, each pause continues your khatm. Outside Ramadan, your usual reading plan applies.")
             }
+            .listRowBackground(Color.card)
         }
         .brandedForm()
         .navigationTitle("Ramadan")

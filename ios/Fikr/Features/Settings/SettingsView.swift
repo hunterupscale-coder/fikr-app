@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var isPickerPresented = false
     @State private var isShowingPaywall = false
     @ObservedObject private var recitations = RecitationService.shared
+    @State private var analyticsOn = Analytics.isEnabled
 
     private var reminderTime: Binding<Date> {
         Binding(
@@ -52,6 +53,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     if let until = model.openUntil {
@@ -70,6 +72,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Opens your chosen apps without reading. Prayer-time pauses still apply.")
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     Toggle("Daily reminder", isOn: Binding(
@@ -95,6 +98,7 @@ struct SettingsView: View {
                          ? "At most two a day, and none once today's reading is done. The evening one comes at 9 pm. Al-Kahf comes at 10 am on Fridays."
                          : "A gentle nudge for your daily reading. Never more than two a day.")
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     if let pause = model.excusedPause, let last = model.excusedPauseLastDay {
@@ -114,6 +118,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("For days you can't read: menstruation, illness or travel. Up to \(StreakEngine.maxExcusedDays) days. Your streak is kept and these days don't count against it.")
                 }
+                .listRowBackground(Color.card)
 
                 Section("Prayer times") {
                     NavigationLink {
@@ -122,6 +127,7 @@ struct SettingsView: View {
                         LabeledContent("Pause at prayer times", value: model.prayerSettings.isEnabled ? "On" : "Off")
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section("Ramadan") {
                     NavigationLink {
@@ -130,6 +136,7 @@ struct SettingsView: View {
                         LabeledContent("Ramadan mode", value: model.ramadanSetting.title)
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section("Reading") {
                     Picker("Translation", selection: $model.translationCode) {
@@ -146,6 +153,9 @@ struct SettingsView: View {
                             }
                         }
                     }
+                    Picker("Daily goal", selection: $model.dailyGoal) {
+                        ForEach(DailyGoal.allCases) { Text($0.title).tag($0) }
+                    }
                     Picker("Each pause brings", selection: $model.readingPlan) {
                         ForEach(ReadingPlan.allCases) { Text($0.title).tag($0) }
                     }
@@ -155,6 +165,7 @@ struct SettingsView: View {
                         Button("Start the read-through again from Al-Fatiha") { model.khatmPosition = .start }
                     }
                 }
+                .listRowBackground(Color.card)
 
                 Section("Fikr Plus") {
                     if store.hasPlus {
@@ -166,17 +177,27 @@ struct SettingsView: View {
                     Toggle("Pretend Plus (testing only)", isOn: $model.debugPretendPlus)
                     #endif
                 }
+                .listRowBackground(Color.card)
 
                 Section {
                     NavigationLink("Pause status & diagnostics") { PauseDiagnosticsView() }
                 } footer: {
                     Text("Shows whether apps are paused right now, upcoming prayer windows and wake-ups, and recent decisions.")
                 }
+                .listRowBackground(Color.card)
 
-                Section("Privacy") {
+                Section {
                     Text("Your screen-time data stays on this phone — Apple doesn't share it with us. Reflections never leave your device. No ads, no trackers.")
                         .font(.footnote)
+                    Toggle("Share anonymous usage counts", isOn: Binding(
+                        get: { analyticsOn },
+                        set: { analyticsOn = $0; Analytics.isEnabled = $0 }))
+                } header: {
+                    Text("Privacy")
+                } footer: {
+                    Text("Counts like “a 7-day streak was reached” help us see whether Fikr helps. They never include what you read, your reflections or who you are.")
                 }
+                .listRowBackground(Color.card)
 
                 Section("Content") {
                     Text("Arabic: Tanzil Quran Text (Uthmani 1.0.2), © Tanzil Project, CC BY 3.0. Used verbatim.")
@@ -185,6 +206,7 @@ struct SettingsView: View {
                     Text("Translation: \(QuranContent.shared.translation.language) — \(QuranContent.shared.translation.translator).")
                         .font(.footnote)
                 }
+                .listRowBackground(Color.card)
             }
             .brandedForm()
             .navigationTitle("Settings")

@@ -37,6 +37,7 @@ struct RootView: View {
                 model.rolloverDailyAyah()
                 model.refreshStreak()
                 model.rescheduleReminders()
+                model.refreshLiveActivity()
                 if model.isOnboarded { model.openReaderIfRequested() }
             }
         }

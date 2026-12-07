@@ -41,7 +41,14 @@ final class AppModel: ObservableObject {
     /// True once completeReading has logged the current gate reading (finishReading then won't log it twice).
     private var currentReadingLogged = false
     @Published var reminderSettings: ReminderSettings {
-        didSet { reminderSettings.save(local); rescheduleReminders() }
+        didSet {
+            reminderSettings.save(local)
+            rescheduleReminders()
+            if oldValue.isEnabled != reminderSettings.isEnabled {
+                Analytics.signal(reminderSettings.isEnabled ? "Reminders.enabled" : "Reminders.disabled",
+                                 ["anchor": reminderSettings.anchor.rawValue])
+            }
+        }
     }
     /// Where free reading in a surah stopped, for "Continue reading".
     @Published private(set) var lastSurahPosition: QuranPosition? {
@@ -73,6 +80,15 @@ final class AppModel: ObservableObject {
     var challengesReady = false
     /// A surah to open on Home (from the Kahf reminder).
     @Published var requestedSurah: Int?
+
+    /// Ramadan Live Activity on the Lock Screen (iftar / suhoor countdown).
+    @Published var ramadanLiveActivity: Bool {
+        didSet { local.set(ramadanLiveActivity, forKey: "ramadanLiveActivity"); refreshLiveActivity() }
+    }
+
+    @Published var dailyGoal: DailyGoal {
+        didSet { local.set(dailyGoal.rawValue, forKey: "dailyGoal") }
+    }
 
     @Published var readingPlan: ReadingPlan {
         didSet { local.set(readingPlan.rawValue, forKey: "readingPlan"); refreshTodayReference() }
@@ -196,6 +212,8 @@ final class AppModel: ObservableObject {
         currentInsightID = local.string(forKey: "currentInsightID")
             ?? QuranContent.shared.randomInsightID(excluding: []) ?? ""
         activePrayer = SharedStore.shared.activePrayer
+        ramadanLiveActivity = local.object(forKey: "ramadanLiveActivity") as? Bool ?? true
+        dailyGoal = DailyGoal(rawValue: local.string(forKey: "dailyGoal") ?? "") ?? .portion
         readingPlan = ReadingPlan(rawValue: local.string(forKey: "readingPlan") ?? "") ?? .daily
         let perSession = local.integer(forKey: "ayatPerSession")
         ayatPerSession = perSession == 0 ? 5 : perSession
@@ -342,8 +360,13 @@ final class AppModel: ObservableObject {
         let finishesKhatm = isReadingThrough
             && QuranContent.shared.position(after: portion) == .start && khatmPosition != .start
         let isNewDay = streak.lifetime > before.lifetime
+        let milestone = isNewDay ? StreakEngine.milestone(from: before.current, to: streak.current) : nil
+        Analytics.signal("Reading.completed", ["source": "portion", "newDay": isNewDay ? "yes" : "no",
+                                               "streak": Analytics.bucket(streak.current)])
+        if let milestone { Analytics.signal("Streak.milestone", ["days": "\(milestone)"]) }
+        if isNewDay && streak.current == 1 && before.lifetime > 0 { Analytics.signal("Streak.restarted") }
         return CompletionMoment(day: streak.current, isNewDay: isNewDay,
-                                milestone: isNewDay ? StreakEngine.milestone(from: before.current, to: streak.current) : nil,
+                                milestone: milestone,
                                 completedKhatm: finishesKhatm)
     }
 
@@ -384,7 +407,17 @@ final class AppModel: ObservableObject {
 
     func recordSurahReading(ayat: Int, seconds: Int) {
         logReading(ayat: ayat, seconds: seconds, source: .surah)
+        Analytics.signal("Reading.completed", ["source": "surah", "streak": Analytics.bucket(streak.current)])
     }
+
+    /// Ayat read after a surah reading already counted (toward the daily goal, not the streak).
+    func recordSurahExtra(ayat: Int, seconds: Int) {
+        guard ayat > 0 else { return }
+        readingLog.record(day: DayKey.today(), ayat: ayat, seconds: seconds, source: .surah, countsAsPortion: false)
+        refreshStreak()
+    }
+
+    var todayGoalProgress: Double { dailyGoal.progress(readingDays[DayKey.today()]) }
 
     // MARK: Excused pause
 
@@ -452,6 +485,8 @@ final class AppModel: ObservableObject {
     }
 
     func completeOnboarding() {
+        Analytics.signal("Onboarding.completed", ["goal": dailyGoal.rawValue, "plan": readingPlan.rawValue,
+                                                  "mode": "\(mode)", "reminders": reminderSettings.isEnabled ? "on" : "off"])
         isOnboarded = true
         activatePause()
     }
@@ -476,6 +511,7 @@ final class AppModel: ObservableObject {
             let next = QuranContent.shared.position(after: todayPortion)
             if next == .start && khatmPosition != .start { khatmsCompleted += 1 }
             khatmPosition = next
+            refreshLiveActivity()
         }
         shared.markTodayCompleted()
         completedDays = shared.completedDays
@@ -618,6 +654,15 @@ final class AppModel: ObservableObject {
 
     /// Self-healing: whenever the app becomes active, recompute prayer windows, refill the
     /// wake-ups and re-apply the pause rule.
+    func refreshLiveActivity() {
+        RamadanLiveActivityController.refresh(.init(
+            isActive: isRamadanModeActive && ramadanLiveActivity,
+            prayerSettings: prayerSettings,
+            day: ramadanStatus.day,
+            juz: isRamadanKhatmActive ? currentJuz : nil,
+            juzProgress: khatmProgress))
+    }
+
     func refreshPrayerSchedule() {
         PrayerScheduler.refresh(settings: prayerSettings)
         PauseEngine.apply(reason: "App opened")

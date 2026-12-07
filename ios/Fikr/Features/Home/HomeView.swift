@@ -131,13 +131,13 @@ struct HomeView: View {
                 Text(model.isReadingExtra ? "Read another" : model.isTodayCompleted ? "Read again" : "Read now")
                     .font(TFont.ui(16, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .foregroundStyle(Color.ink)
-                    .background(Color.parchment, in: Capsule())
+                    .foregroundStyle(Color(Brand.ink.resolvedColor(with: .init(userInterfaceStyle: .light))))
+                    .background(Color.heroText, in: Capsule())
             }
         }
-        .foregroundStyle(Color.parchment)
+        .foregroundStyle(Color.heroText)
         .padding(24)
-        .background(Color.ink, in: RoundedRectangle(cornerRadius: 24))
+        .background(Color.heroCard, in: RoundedRectangle(cornerRadius: 24))
     }
 
     private var cardSubtitle: String {
