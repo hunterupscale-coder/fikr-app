@@ -30,6 +30,17 @@ class FikrApplication : Application() {
                 setShowBadge(false)
             }
         )
+        manager.createNotificationChannel(
+            NotificationChannel(com.fikrapp.app.reminders.ReminderScheduler.CHANNEL, "Daily reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "A gentle reminder for today's reading, and Al-Kahf on Fridays."
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(com.fikrapp.app.ramadan.RamadanNotification.CHANNEL, "Ramadan", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Today's iftar or suhoor time and your Ramadan khatm, while Ramadan mode is on."
+                setShowBadge(false)
+            }
+        )
     }
 
     companion object {

@@ -149,6 +149,11 @@ class FikrStore(context: Context) {
     var extraInsightId: String?
         get() = prefs.getString("extraInsightId", null)
         set(v) = prefs.edit().putString("extraInsightId", v).apply()
+    var reminderSettings: com.fikrapp.app.reminders.ReminderSettings
+        get() = prefs.getString("reminderSettings", null)?.let { runCatching { json.decodeFromString<com.fikrapp.app.reminders.ReminderSettings>(it) }.getOrNull() }
+            ?: com.fikrapp.app.reminders.ReminderSettings()
+        set(v) = prefs.edit().putString("reminderSettings", json.encodeToString(v)).apply()
+
     var dailyGoal: DailyGoal
         get() = runCatching { DailyGoal.valueOf(prefs.getString("dailyGoal", "PORTION")!!) }.getOrDefault(DailyGoal.PORTION)
         set(v) = prefs.edit().putString("dailyGoal", v.name).apply()

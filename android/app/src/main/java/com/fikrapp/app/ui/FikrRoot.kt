@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -16,6 +17,9 @@ import androidx.navigation.navArgument
 import com.fikrapp.app.FikrModel
 import com.fikrapp.app.store.StoreManager
 import com.fikrapp.app.ui.screens.AppPickerScreen
+import com.fikrapp.app.ui.screens.ChallengeCompleteScreen
+import com.fikrapp.app.ui.screens.ChallengesScreen
+import com.fikrapp.app.ui.screens.JournalScreen
 import com.fikrapp.app.ui.screens.DiagnosticsScreen
 import com.fikrapp.app.ui.screens.HomeScreen
 import com.fikrapp.app.ui.screens.OnboardingFlow
@@ -31,14 +35,16 @@ import com.fikrapp.app.ui.screens.SurahReaderScreen
 object Routes {
     const val HOME = "home"
     const val QURAN = "quran"
-    const val SURAH = "surah/{number}"
+    const val SURAH = "surah/{number}?ayah={ayah}"
+    const val JOURNAL = "journal"
+    const val CHALLENGES = "challenges"
     const val SETTINGS = "settings"
     const val PRAYER = "prayer"
     const val RAMADAN = "ramadan"
     const val DIAGNOSTICS = "diagnostics"
     const val APPS = "apps"
     const val PAYWALL = "paywall"
-    fun surah(number: Int) = "surah/$number"
+    fun surah(number: Int, ayah: Int = 0) = "surah/$number?ayah=$ayah"
 }
 
 @Composable
@@ -53,9 +59,14 @@ fun FikrRoot(model: FikrModel, store: StoreManager) {
         NavHost(nav, startDestination = Routes.HOME) {
             composable(Routes.HOME) { HomeScreen(model, nav) }
             composable(Routes.QURAN) { SurahListScreen(model, nav) }
-            composable(Routes.SURAH, arguments = listOf(navArgument("number") { type = NavType.IntType })) { entry ->
-                SurahReaderScreen(model, nav, entry.arguments?.getInt("number") ?: 1)
+            composable(Routes.SURAH, arguments = listOf(
+                navArgument("number") { type = NavType.IntType },
+                navArgument("ayah") { type = NavType.IntType; defaultValue = 0 },
+            )) { entry ->
+                SurahReaderScreen(model, nav, entry.arguments?.getInt("number") ?: 1, entry.arguments?.getInt("ayah") ?: 0)
             }
+            composable(Routes.JOURNAL) { JournalScreen(model, nav) }
+            composable(Routes.CHALLENGES) { ChallengesScreen(model, nav) }
             composable(Routes.SETTINGS) { SettingsScreen(model, store, nav) }
             composable(Routes.PRAYER) { PrayerSettingsScreen(model, nav) }
             composable(Routes.RAMADAN) { RamadanSettingsScreen(model, nav) }
@@ -72,9 +83,29 @@ fun FikrRoot(model: FikrModel, store: StoreManager) {
                 portion = model.todayPortion,
                 context = ReaderContext.GATE,
                 onFinish = { model.finishReading(it) },
+                isExtra = model.isReadingExtra,
                 onClose = { model.isShowingReader = false },
                 onShowPaywall = { model.isShowingReader = false; nav.navigate(Routes.PAYWALL) },
             )
+        }
+
+        // A finished challenge is celebrated once the reader has closed.
+        val celebrate = model.challengeToCelebrate
+        if (celebrate != null && !model.isShowingReader) {
+            BackHandler { model.challengeToCelebrate = null }
+            ChallengeCompleteScreen(model, celebrate) { model.challengeToCelebrate = null }
+        }
+
+        // A surah requested from outside (widget, app shortcut or notification).
+        LaunchedEffect(model.requestedSurah) {
+            val surah = model.requestedSurah ?: return@LaunchedEffect
+            model.requestedSurah = null
+            nav.navigate(Routes.surah(surah, 1)) { launchSingleTop = true }
+        }
+        LaunchedEffect(model.requestedRoute) {
+            val route = model.requestedRoute ?: return@LaunchedEffect
+            model.requestedRoute = null
+            nav.navigate(route) { launchSingleTop = true }
         }
     }
 }

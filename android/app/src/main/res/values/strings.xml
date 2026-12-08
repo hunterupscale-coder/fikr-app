@@ -2,4 +2,12 @@
 <resources>
     <string name="app_name">Fikr</string>
     <string name="widget_description">Today\'s ayah from Fikr</string>
+    <string name="shortcut_today_short">Today\'s ayah</string>
+    <string name="shortcut_today_long">Read today\'s ayah</string>
+    <string name="shortcut_kahf_short">Al-Kahf</string>
+    <string name="shortcut_kahf_long">Read Surah Al-Kahf</string>
+    <string name="shortcut_journal_short">Journal</string>
+    <string name="shortcut_journal_long">Open my journal</string>
+    <string name="streak_widget_name">Your streak</string>
+    <string name="streak_widget_description">Days with the Quran and this week at a glance. Tap to read today\'s ayah.</string>
 </resources>

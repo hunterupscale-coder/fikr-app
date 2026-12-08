@@ -1,5 +1,15 @@
 package com.fikrapp.app.ui.screens
 
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.fikrapp.app.data.DailyGoal
+import com.fikrapp.app.data.ExcusedPause
+import com.fikrapp.app.data.StreakEngine
+import com.fikrapp.app.reminders.ReminderSettings
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -181,6 +191,9 @@ fun SettingsScreen(model: FikrModel, store: StoreManager, nav: NavController) {
         }
         Footnote("Opens your chosen apps without reading. Prayer-time pauses still apply.")
 
+        ReminderSection(model)
+        StreakSection(model, nav)
+
         SectionHeader("Prayer times")
         SettingRow("Pause at prayer times", if (model.prayerSettings.isEnabled) "On" else "Off") { nav.navigate(Routes.PRAYER) }
 
@@ -195,6 +208,7 @@ fun SettingsScreen(model: FikrModel, store: StoreManager, nav: NavController) {
             if (reciters.isEmpty()) SettingRow("Reciter", RecitationService.lastError ?: "Loading…")
             else PickerRow("Reciter", reciters, reciters.firstOrNull { it.id == model.reciterId } ?: reciters.first(), { it.title }) { model.reciterId = it.id }
         }
+        PickerRow("Daily goal", DailyGoal.entries, model.dailyGoal, { it.title }) { model.dailyGoal = it }
         PickerRow("Each pause brings", ReadingPlan.entries, model.readingPlan, { it.title }) { model.readingPlan = it }
         if (model.readingPlan == ReadingPlan.KHATM) {
             StepperRow("Ayat per pause", model.ayatPerSession, 1..20) { model.ayatPerSession = it }
@@ -215,6 +229,66 @@ fun SettingsScreen(model: FikrModel, store: StoreManager, nav: NavController) {
         Footnote("Arabic: Tanzil Quran Text (Uthmani 1.0.2), © Tanzil Project, CC BY 3.0, used verbatim — tanzil.net")
         Footnote("Translation: ${model.content.translation.language} — ${model.content.translation.translator}.")
     }
+}
+
+/** Asks for the notification permission (Android 13+); on older versions it's always granted. */
+@Composable
+fun rememberNotificationPermission(onResult: (Boolean) -> Unit = {}): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult(it) }
+    return {
+        if (Build.VERSION.SDK_INT >= 33) launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) else onResult(true)
+    }
+}
+
+@Composable
+private fun ReminderSection(model: FikrModel) {
+    val context = LocalContext.current
+    val settings = model.reminderSettings
+    val askNotifications = rememberNotificationPermission()
+    SectionHeader("Reminders")
+    SwitchRow("Daily reminder", settings.isEnabled) { on ->
+        if (on) askNotifications()
+        model.reminderSettings = settings.copy(isEnabled = on)
+    }
+    if (settings.isEnabled) {
+        PickerRow("When", ReminderSettings.Anchor.entries, settings.anchor, { it.title }) { model.reminderSettings = settings.copy(anchor = it) }
+        if (settings.anchor == ReminderSettings.Anchor.CUSTOM) {
+            SettingRow("Time", "%02d:%02d".format(settings.hour, settings.minute)) {
+                android.app.TimePickerDialog(context, { _, h, m -> model.reminderSettings = model.reminderSettings.copy(hour = h, minute = m) },
+                    settings.hour, settings.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+            }
+        }
+        SwitchRow("Evening streak saver", settings.streakSaver) { model.reminderSettings = settings.copy(streakSaver = it) }
+        SwitchRow("Al-Kahf on Fridays", settings.kahfFriday) { model.reminderSettings = settings.copy(kahfFriday = it) }
+    }
+    Footnote(
+        if (settings.isEnabled) "At most two a day, and none once today's reading is done. The evening one comes at 9 pm. Al-Kahf comes at 10 am on Fridays."
+        else "A gentle nudge for your daily reading. Never more than two a day."
+    )
+}
+
+@Composable
+private fun StreakSection(model: FikrModel, nav: NavController) {
+    SectionHeader("Streak")
+    val pause = model.excusedPause
+    val last = model.excusedPauseLastDay
+    if (pause != null && last != null) {
+        SettingRow("Paused for ${pause.reason.title.lowercase()}", "until ${shortDay(last)}")
+        SettingRow("End the pause") { model.endExcusedPause() }
+    } else {
+        var open by remember { mutableStateOf(false) }
+        Box {
+            SettingRow("Pause my streak") { open = true }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                ExcusedPause.Reason.entries.forEach { reason ->
+                    DropdownMenuItem(text = { Text(reason.title) }, onClick = { model.startExcusedPause(reason); open = false })
+                }
+            }
+        }
+    }
+    SettingRow("Journal") { nav.navigate(Routes.JOURNAL) }
+    SettingRow("Challenges") { nav.navigate(Routes.CHALLENGES) }
+    Footnote("For days you can't read: menstruation, illness or travel. Up to ${StreakEngine.MAX_EXCUSED_DAYS} days. Your streak is kept and these days don't count against it.")
 }
 
 @Composable

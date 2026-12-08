@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,13 +43,16 @@ import com.fikrapp.app.ui.theme.FikrType
 import com.fikrapp.app.ui.theme.PrimaryButton
 import kotlinx.coroutines.launch
 
-/** TODO before release: replace with the real support address. */
-const val SUPPORT_EMAIL = "support@example.com"
+/** Where free-Plus requests and support mail go (same as iOS). */
+const val SUPPORT_EMAIL = "hello@jiqmedia.com"
 
-/** "The Quran is always free. Plus supports the tools around it." */
+/**
+ * Honest by design: visible "Continue free", lifetime first (no subscription needed), a trial
+ * timeline, and free Plus for anyone who asks.
+ */
 @Composable
 fun PaywallScreen(store: StoreManager, onboarding: Boolean = false, onDone: () -> Unit) {
-    var selected by remember { mutableStateOf(StoreManager.ProductId.YEARLY) }
+    var selected by remember { mutableStateOf(StoreManager.ProductId.LIFETIME) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -62,15 +67,31 @@ fun PaywallScreen(store: StoreManager, onboarding: Boolean = false, onDone: () -
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("The Quran is always free. Plus supports the tools around it.", style = FikrType.serif(30), color = FikrColors.ink)
-            Text("Free forever: the full Quran in 11 languages, an ayah for you each day, pausing your chosen apps, prayer-time pauses",
-                style = FikrType.ui(15), color = FikrColors.ink)
-            Text("Plus: Ramadan mode (30-day khatm, juz goals, iftar & suhoor times) · open apps for 1 h, 2 h or the rest of the day after reading · Take a break · Home-screen widget · recitation audio",
-                style = FikrType.ui(15), color = FikrColors.ink)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("The Quran is free in Fikr. Always.", style = FikrType.serif(32), color = FikrColors.ink)
+                Text("Plus pays for the tools that pull you away from the scroll, and keeps Fikr free of ads.",
+                    style = FikrType.ui(16), color = FikrColors.inkSecondary)
+            }
+            FeatureCard("Free for everyone, forever", FikrColors.sage, listOf(
+                "All 114 surahs, in 11 languages",
+                "An ayah for you every day",
+                "Pausing your chosen apps, and at prayer times",
+                "Your streak, reminders, Journal and challenges",
+                "The streak widget",
+            ))
+            FeatureCard("Plus adds", FikrColors.amber, listOf(
+                "Ramadan mode: 30-day khatm, iftar & suhoor times, a live countdown notification",
+                "Open apps for 1 h, 2 h or the rest of the day after reading",
+                "Take a break when you need one",
+                "Recitation audio",
+                "Today's ayah widget for your Home screen",
+            ))
+            Text("No ads. No selling your data. Your subscription keeps Fikr running, and keeps it free for those who can't pay.",
+                style = FikrType.ui(14), color = FikrColors.inkSecondary)
 
+            PlanRow(store, StoreManager.ProductId.LIFETIME, "Lifetime", "Pay once · no subscription", "$49.99", selected) { selected = it }
             PlanRow(store, StoreManager.ProductId.YEARLY, "Yearly", "7 days free, then billed yearly", "$24.99", selected) { selected = it }
             PlanRow(store, StoreManager.ProductId.MONTHLY, "Monthly", "Cancel anytime", "$3.99", selected) { selected = it }
-            PlanRow(store, StoreManager.ProductId.LIFETIME, "Lifetime", "Pay once, keep Plus forever", "$49.99", selected) { selected = it }
 
             if (selected == StoreManager.ProductId.YEARLY) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,6 +103,19 @@ fun PaywallScreen(store: StoreManager, onboarding: Boolean = false, onDone: () -
                     }
                 }
             }
+            // Nobody is turned away: free Plus on request, no questions.
+            Column(
+                Modifier.fillMaxWidth().background(FikrColors.sage.copy(alpha = 0.08f), RoundedCornerShape(18.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Can't afford Plus?", style = FikrType.ui(16, semibold = true), color = FikrColors.ink)
+                Text("Ask, and we'll give it to you free. No questions, no proof.", style = FikrType.ui(14), color = FikrColors.inkSecondary)
+                PillButton("Ask for free Plus", filled = false) {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL?subject=Free%20Fikr%20Plus%20request")))
+                    }
+                }
+            }
             store.lastError?.let { Text(it, style = FikrType.ui(14), color = FikrColors.amberText) }
             if (!store.isConfigured) Text("Purchases aren't set up in this build yet.", style = FikrType.ui(14), color = FikrColors.amberText)
         }
@@ -90,22 +124,33 @@ fun PaywallScreen(store: StoreManager, onboarding: Boolean = false, onDone: () -
                 when (selected) {
                     StoreManager.ProductId.YEARLY -> "Start 7-day free trial"
                     StoreManager.ProductId.MONTHLY -> "Subscribe monthly"
-                    else -> "Get Lifetime Plus"
+                    else -> "Get Plus for life"
                 },
                 enabled = !store.isPurchasing && store.prices.containsKey(selected),
             ) {
                 val activity = context.findActivity() ?: return@PrimaryButton
                 scope.launch { store.purchase(activity, selected) }
             }
-            TextButton(onClick = {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL?subject=Free%20Fikr%20Plus%20request")))
-                }
-            }) {
-                Text("Can't afford it? Get Plus free — just ask", style = FikrType.ui(14).copy(textDecoration = TextDecoration.Underline), color = FikrColors.sage)
-            }
             TextButton(onClick = { scope.launch { store.restore() } }) {
                 Text("Restore purchases", style = FikrType.ui(13), color = FikrColors.inkSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureCard(title: String, tint: androidx.compose.ui.graphics.Color, items: List<String>) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().background(FikrColors.card, shape).border(1.dp, FikrColors.line, shape).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(title, style = FikrType.ui(15, semibold = true), color = if (tint == FikrColors.amber) FikrColors.amberText else FikrColors.sage)
+        items.forEach { item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null, tint = tint,
+                    modifier = Modifier.padding(top = 3.dp).size(14.dp))
+                Text(item, style = FikrType.ui(15), color = FikrColors.ink)
             }
         }
     }

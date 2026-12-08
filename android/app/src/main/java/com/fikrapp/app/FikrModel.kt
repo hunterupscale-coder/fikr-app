@@ -92,6 +92,7 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
 
     // Streak & daily loop (port of iOS phases 1–5)
     var dailyGoal by Persisted(store.dailyGoal, { store.dailyGoal = it })
+    var reminderSettings by Persisted(store.reminderSettings, { store.reminderSettings = it }, { rescheduleReminders() })
     var extraInsightId by Persisted(store.extraInsightId.orEmpty(), { store.extraInsightId = it }, { refreshTodayReference() })
         private set
     var bookmarks by Persisted(store.bookmarks, { store.bookmarks = it })
@@ -134,6 +135,10 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
     /** Set to open the reader (from the pause screen, widget, or Home). */
     var isShowingReader by mutableStateOf(false)
     var permissionsVersion by mutableStateOf(0)
+    /** A surah to open (from an app shortcut or the Kahf reminder). */
+    var requestedSurah by mutableStateOf<Int?>(null)
+    /** A screen to open (from an app shortcut). */
+    var requestedRoute by mutableStateOf<String?>(null)
         private set
 
     init {
@@ -241,8 +246,21 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
         onReadingLogged()
     }
 
-    /** Hook for reminders (set by the reminder scheduler). */
-    var onReadingLogged: () -> Unit = {}
+    /** After a reading: today's reminders are no longer needed. */
+    var onReadingLogged: () -> Unit = {
+        com.fikrapp.app.reminders.ReminderReceiver.clearToday(context)
+        rescheduleReminders()
+    }
+
+    /** Replaces the scheduled reminders with the next week's (cheap; called often). */
+    fun rescheduleReminders() {
+        runCatching {
+            com.fikrapp.app.reminders.ReminderScheduler.reschedule(context, com.fikrapp.app.reminders.ReminderScheduler.Context(
+                settings = reminderSettings, prayerSettings = prayerSettings, isTodayRead = streak.isTodayRead,
+                streak = streak.current, todayReference = todayPortion.reference, isKahfDoneToday = isKahfDoneToday,
+            ))
+        }
+    }
 
     data class CompletionMoment(val day: Int, val isNewDay: Boolean, val milestone: Int?, val completedKhatm: Boolean)
 
@@ -381,7 +399,8 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
     }
 
     /** Gentle support card on Home once a 7-day streak is reached; "Not now" hides it for 30 days. */
-    val shouldShowSupportCard: Boolean get() = !isPlus && streak.current >= 7 && System.currentTimeMillis() > supportHiddenUntil
+    val shouldShowSupportCard: Boolean
+        get() = !isPlus && !shouldOfferRamadanPlus && streak.best >= 7 && System.currentTimeMillis() > supportHiddenUntil
 
     fun finishReading(choice: AfterReading) {
         val portionRead = todayPortion
@@ -508,6 +527,8 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
         refreshPauseState()
         permissionsVersion++
         ensureMonitor()
+        rescheduleReminders()
+        com.fikrapp.app.ramadan.RamadanNotification.update(context, this)
     }
 
     fun completeOnboarding() {
@@ -515,6 +536,7 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
         PrayerCalculator.refreshWindows(store)
         applyPause("Onboarding finished")
         ensureMonitor()
+        rescheduleReminders()
     }
 
     val hasUsageAccess: Boolean

@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,8 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -44,16 +49,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fikrapp.app.R
 
-/** Brand colours from the approved brand board ("Fajr" day, "Layl" night). */
+/**
+ * Brand colours from the approved brand board ("Fajr" day, "Layl" night). In dark mode the day
+ * colours turn into the Layl palette, as on iOS, so the app stays on-brand. `isDark` is Compose
+ * state set by [FikrTheme], so screens recompose when the system theme changes.
+ */
 object FikrColors {
-    val parchment = Color(0xFFF5EFE3)
-    val card = Color(0xFFFBF8F1)
-    val ink = Color(0xFF1F2A2E)
-    val inkSecondary = Color(0xFF4A5459)
+    var isDark by mutableStateOf(false)
+    private fun pick(light: Long, dark: Long) = Color(if (isDark) dark else light)
+
+    val parchment get() = pick(0xFFF5EFE3, 0xFF0D1424)
+    val card get() = pick(0xFFFBF8F1, 0xFF18223A)
+    val ink get() = pick(0xFF1F2A2E, 0xFFEEE7D9)
+    val inkSecondary get() = pick(0xFF4A5459, 0xFFC9C2B3)
     val amber = Color(0xFFC8874A)
-    val amberText = Color(0xFF8A5420)
-    val sage = Color(0xFF56705F)
-    val line = Color(0xFFE3D9C6)
+    val amberText get() = pick(0xFF8A5420, 0xFFE2A56B)
+    val sage get() = pick(0xFF56705F, 0xFF8DB39A)
+    val line get() = pick(0xFFE3D9C6, 0xFF2A3550)
+    /** The dark "Today" card: ink by day, a lifted indigo at night. */
+    val heroCard get() = pick(0xFF1F2A2E, 0xFF22305A)
+    val heroText = Color(0xFFF5EFE3)
     val midnight = Color(0xFF0D1424)
     val indigo = Color(0xFF18223A)
     val nightLine = Color(0xFF2A3550)
@@ -75,21 +90,31 @@ object FikrType {
     )
 }
 
-/** Light (Fajr) or night (Layl) surface. */
-enum class Surface(
-    val background: Color, val text: Color, val secondary: Color, val card: Color, val line: Color,
-    val accent: Color, val buttonBackground: Color, val buttonText: Color,
-) {
-    DAY(FikrColors.parchment, FikrColors.ink, FikrColors.inkSecondary, FikrColors.card, FikrColors.line,
-        FikrColors.amber, FikrColors.ink, FikrColors.parchment),
-    NIGHT(FikrColors.midnight, FikrColors.cream, FikrColors.creamSecondary, FikrColors.indigo, FikrColors.nightLine,
-        FikrColors.gold, FikrColors.gold, FikrColors.midnight),
+/** Light (Fajr) or night (Layl) surface. DAY follows dark mode; NIGHT is always night. */
+enum class Surface {
+    DAY, NIGHT;
+
+    private val day get() = this == DAY
+    val background get() = if (day) FikrColors.parchment else FikrColors.midnight
+    val text get() = if (day) FikrColors.ink else FikrColors.cream
+    val secondary get() = if (day) FikrColors.inkSecondary else FikrColors.creamSecondary
+    val card get() = if (day) FikrColors.card else FikrColors.indigo
+    val line get() = if (day) FikrColors.line else FikrColors.nightLine
+    val accent get() = if (day) FikrColors.amber else FikrColors.gold
+    val buttonBackground get() = if (day) FikrColors.ink else FikrColors.gold
+    val buttonText get() = if (day) FikrColors.parchment else FikrColors.midnight
 }
 
 @Composable
 fun FikrTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    if (FikrColors.isDark != dark) FikrColors.isDark = dark
     MaterialTheme(
-        colorScheme = lightColorScheme(
+        colorScheme = if (dark) darkColorScheme(
+            primary = FikrColors.ink, onPrimary = FikrColors.parchment, background = FikrColors.parchment,
+            surface = FikrColors.card, onSurface = FikrColors.ink, onBackground = FikrColors.ink, secondary = FikrColors.sage,
+            surfaceVariant = FikrColors.card, onSurfaceVariant = FikrColors.inkSecondary, outline = FikrColors.line,
+        ) else lightColorScheme(
             primary = FikrColors.ink, onPrimary = FikrColors.parchment, background = FikrColors.parchment,
             surface = FikrColors.parchment, onSurface = FikrColors.ink, secondary = FikrColors.sage,
         ),

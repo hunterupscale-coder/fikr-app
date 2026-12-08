@@ -141,6 +141,8 @@ class AppMonitorService : Service() {
 /** Restarts the monitor after the phone reboots or Fikr updates. */
 class BootReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        (context.applicationContext as? FikrApplication)?.model?.ensureMonitor()
+        val model = (context.applicationContext as? FikrApplication)?.model ?: return
+        model.ensureMonitor()
+        model.rescheduleReminders()
     }
 }

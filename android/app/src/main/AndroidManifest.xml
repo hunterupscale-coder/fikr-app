@@ -46,6 +46,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="fikr" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- The pause screen shown over a chosen app. Its own task so "Not now" returns home. -->
@@ -76,6 +79,10 @@
         </receiver>
 
         <receiver
+            android:name=".reminders.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.FikrWidgetReceiver"
             android:exported="true">
             <intent-filter>
@@ -84,6 +91,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/fikr_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.StreakWidgetReceiver"
+            android:exported="true"
+            android:label="@string/streak_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/streak_widget_info" />
         </receiver>
     </application>
 </manifest>

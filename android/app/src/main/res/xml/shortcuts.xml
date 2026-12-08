@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: the Android counterpart of the iOS Siri shortcuts. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="today"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ayah"
+        android:shortcutShortLabel="@string/shortcut_today_short"
+        android:shortcutLongLabel="@string/shortcut_today_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.fikrapp.app"
+            android:targetClass="com.fikrapp.app.MainActivity"
+            android:data="fikr://reader" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="kahf"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_kahf"
+        android:shortcutShortLabel="@string/shortcut_kahf_short"
+        android:shortcutLongLabel="@string/shortcut_kahf_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.fikrapp.app"
+            android:targetClass="com.fikrapp.app.MainActivity"
+            android:data="fikr://surah/18" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="journal"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_journal"
+        android:shortcutShortLabel="@string/shortcut_journal_short"
+        android:shortcutLongLabel="@string/shortcut_journal_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.fikrapp.app"
+            android:targetClass="com.fikrapp.app.MainActivity"
+            android:data="fikr://journal" />
+    </shortcut>
+</shortcuts>

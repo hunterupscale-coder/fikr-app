@@ -48,7 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fikrapp.app.FikrModel
+import com.fikrapp.app.data.DailyGoal
 import com.fikrapp.app.data.GateMode
+import com.fikrapp.app.reminders.ReminderSettings
 import com.fikrapp.app.data.ReadingPlan
 import com.fikrapp.app.prayer.LocationHelper
 import com.fikrapp.app.store.StoreManager
@@ -60,7 +62,7 @@ import com.fikrapp.app.ui.theme.FikrType
 import com.fikrapp.app.ui.theme.PrimaryButton
 import kotlinx.coroutines.launch
 
-private enum class Step { WELCOME, INTENTION, LANGUAGE, HARDEST_APP, ESTIMATE, MIRROR, MODE, PLAN, PRAYER, PRIVACY, PERMISSIONS, CHOOSE_APPS, FIRST_REFLECTION, PAYWALL }
+private enum class Step { WELCOME, INTENTION, LANGUAGE, HARDEST_APP, ESTIMATE, MIRROR, MODE, PLAN, DAILY_GOAL, PRAYER, PRIVACY, PERMISSIONS, CHOOSE_APPS, REMINDER, FIRST_REFLECTION, PAYWALL }
 
 /** Onboarding, mirroring the approved prototype and the iOS app. Every answer becomes a setting. */
 @Composable
@@ -108,12 +110,12 @@ fun OnboardingFlow(model: FikrModel, store: StoreManager) {
                 Text("%.1f years".format(model.dailyHours * 50 / 24.0), style = FikrType.serif(80), color = FikrColors.amberText)
                 Text("of the next fifty.", style = FikrType.serif(30), color = FikrColors.ink)
                 Column(
-                    Modifier.fillMaxWidth().background(FikrColors.ink, RoundedCornerShape(24.dp)).padding(24.dp),
+                    Modifier.fillMaxWidth().background(FikrColors.heroCard, RoundedCornerShape(24.dp)).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Eyebrow("Now the hopeful part", FikrColors.gold)
                     Text("Just 5 minutes a day with the Quran is 30 hours a year of reflection — taken from the scroll, not from your life.",
-                        style = FikrType.ui(18), color = FikrColors.parchment)
+                        style = FikrType.ui(18), color = FikrColors.heroText)
                 }
             }
             Step.MODE -> Page("Your pace", "How firm should we be?", onCta = ::next) {
@@ -123,6 +125,16 @@ fun OnboardingFlow(model: FikrModel, store: StoreManager) {
             Step.PLAN -> Page("Your reading", "What should each pause bring?", onCta = ::next) {
                 ReadingPlan.entries.forEach { ChoiceRow(it.title, it.summary, isSelected = model.readingPlan == it) { model.readingPlan = it } }
                 Text("The whole Quran is always free to read in the app, whichever you choose.", style = FikrType.ui(14), color = FikrColors.inkSecondary)
+            }
+            // The daily minimum: small on purpose. One portion always keeps the streak.
+            Step.DAILY_GOAL -> Page("Your daily minimum", "How much each day?",
+                "Pick something you can do on your busiest day. One portion always keeps your streak; the goal just fills a ring.",
+                onCta = ::next) {
+                DailyGoal.entries.forEach { goal ->
+                    ChoiceRow(goal.title, goal.detail, isSelected = model.dailyGoal == goal) { model.dailyGoal = goal }
+                }
+                Text("“The most beloved deeds to Allah are those done consistently, even if small.” · Bukhari",
+                    style = FikrType.ui(14), color = FikrColors.inkSecondary, modifier = Modifier.padding(top = 6.dp))
             }
             Step.PRAYER -> PrayerStep(model, ::next)
             Step.PRIVACY -> Page(null, "Private by design. That's a promise.", onCta = ::next) {
@@ -139,9 +151,12 @@ fun OnboardingFlow(model: FikrModel, store: StoreManager) {
                 ctaEnabled = model.blockedPackages.isNotEmpty(), onCta = ::next) {
                 InlineAppPicker(model)
             }
+            Step.REMINDER -> ReminderStep(model, ::next)
             Step.FIRST_REFLECTION -> ReaderScreen(
                 model = model, portion = model.content.welcome, context = ReaderContext.ONBOARDING,
                 onFinish = { next() }, onClose = { next() },
+                // The first reflection is day one of the streak.
+                onRead = { seconds -> model.recordOnboardingReading(model.content.welcome.ayat.size, seconds) },
             )
             Step.PAYWALL -> PaywallScreen(store, onboarding = true) { model.completeOnboarding() }
         }
@@ -151,11 +166,30 @@ fun OnboardingFlow(model: FikrModel, store: StoreManager) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = FikrColors.ink) }
                 LinearProgressIndicator(
-                    progress = { stepIndex.toFloat() / Step.CHOOSE_APPS.ordinal },
+                    progress = { stepIndex.toFloat() / Step.REMINDER.ordinal },
                     modifier = Modifier.weight(1f).padding(end = 16.dp), color = FikrColors.amber, trackColor = FikrColors.line,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ReminderStep(model: FikrModel, next: () -> Unit) {
+    // The notification permission also lets reminders open today's ayah.
+    val askNotifications = rememberNotificationPermission { next() }
+    val settings = model.reminderSettings
+    Page("A daily nudge", "When should we remind you?",
+        "One gentle reminder a day, plus an evening one only if you haven't read yet. You can change this anytime.",
+        cta = if (settings.isEnabled) "Turn on reminders" else "Continue without reminders",
+        onCta = { if (model.reminderSettings.isEnabled) askNotifications() else next() }) {
+        listOf(ReminderSettings.Anchor.AFTER_FAJR, ReminderSettings.Anchor.AFTER_ISHA).forEach { anchor ->
+            ChoiceRow(anchor.title, if (anchor == ReminderSettings.Anchor.AFTER_FAJR) "Start the day with the Quran" else "End the day with the Quran",
+                isSelected = settings.isEnabled && settings.anchor == anchor) {
+                model.reminderSettings = settings.copy(anchor = anchor, isEnabled = true)
+            }
+        }
+        ChoiceRow("No reminders", isSelected = !settings.isEnabled) { model.reminderSettings = settings.copy(isEnabled = false) }
     }
 }
 

@@ -59,6 +59,7 @@ class PauseActivity : ComponentActivity() {
         super.onResume()
         isShowing = true
         state = PauseEngine.state(store)
+        fikr.model.refreshStreak()
     }
 
     override fun onPause() {
@@ -98,6 +99,19 @@ class PauseActivity : ComponentActivity() {
     @Composable
     private fun PauseScreen() {
         val prayer = state as? PauseEngine.State.Prayer
+        // The moment of temptation: show the streak, and whether today is already done.
+        val streak = fikr.model.streak
+        val title = when {
+            prayer != null -> "It's time for ${prayer.salah.title}."
+            streak.current == 0 -> "Pause before you scroll."
+            streak.isTodayRead -> "Day ${streak.current} ✓ · Pause before you scroll."
+            else -> "Day ${streak.current + 1} is waiting."
+        }
+        val subtitle = when {
+            prayer != null -> "$appLabel will still be there after your salah."
+            streak.isTodayRead -> "$appLabel will still be there.\nToday's ayah is done. Read another?"
+            else -> "$appLabel will still be there.\nToday: ${store.todayReference}"
+        }
         Column(
             modifier = Modifier.fillMaxSize().background(FikrColors.midnight).systemBarsPadding().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -107,13 +121,12 @@ class PauseActivity : ComponentActivity() {
                 DawnMark(size = 84.dp, tile = FikrColors.indigo, sun = FikrColors.gold, lines = FikrColors.cream)
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    if (prayer != null) "It's time for ${prayer.salah.title}." else "Pause before you scroll.",
+                    title,
                     style = FikrType.ui(28, bold = true), color = FikrColors.cream, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    if (prayer != null) "$appLabel will still be there after your salah."
-                    else "$appLabel will still be there.\nToday: ${store.todayReference}",
+                    subtitle,
                     style = FikrType.ui(17), color = FikrColors.creamSecondary, textAlign = TextAlign.Center,
                     lineHeight = 26.sp,
                 )
@@ -122,7 +135,7 @@ class PauseActivity : ComponentActivity() {
                 if (prayer != null) {
                     PrimaryButton("I've prayed", Surface.NIGHT) { prayed() }
                 } else {
-                    PrimaryButton("Read today's ayah", Surface.NIGHT) { openReader() }
+                    PrimaryButton(if (streak.isTodayRead) "Read another" else "Read today's ayah", Surface.NIGHT) { openReader() }
                 }
                 SecondaryTextButton("Not now", Surface.NIGHT) { goHome() }
             }

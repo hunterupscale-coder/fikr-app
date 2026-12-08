@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -25,6 +26,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,11 +82,15 @@ fun ReaderScreen(
     onFinish: (FikrModel.AfterReading) -> Unit,
     onClose: () -> Unit,
     onShowPaywall: () -> Unit = {},
+    isExtra: Boolean = false,
+    /** Onboarding: called with the seconds read, to start day one of the streak. */
+    onRead: (Int) -> Unit = {},
 ) {
     val surface = if (context == ReaderContext.ONBOARDING) Surface.DAY else Surface.NIGHT
     val shown = remember(portion.reference) { portion }
     var secondsRead by remember(shown.reference) { mutableIntStateOf(0) }
     var reflecting by remember(shown.reference) { mutableStateOf(false) }
+    var moment by remember(shown.reference) { mutableStateOf<FikrModel.CompletionMoment?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scroll = rememberScrollState()
     val reachedEnd = scroll.maxValue == 0 || scroll.value >= scroll.maxValue - 24
@@ -100,8 +107,17 @@ fun ReaderScreen(
     DisposableEffect(Unit) { onDispose { AudioPlayer.stop() } }
 
     Box(Modifier.fillMaxSize().background(surface.background).systemBarsPadding()) {
+        val done = moment
+        if (done != null && context == ReaderContext.GATE) {
+            CompletionScreen(
+                model, done, primaryTitle = "I'm done for now", secondaryTitle = continueTitle(model),
+                onPrimary = { onFinish(FikrModel.AfterReading.STAY_PAUSED) },
+                onSecondary = { onFinish(FikrModel.AfterReading.OPEN_APPS) },
+            )
+            return@Box
+        }
         if (reflecting && context == ReaderContext.GATE) {
-            ReflectStep(model, surface, onFinish)
+            ReflectStep(shown, surface) { answer -> moment = model.completeReading(shown, secondsRead, answer) }
             return@Box
         }
         Column(Modifier.fillMaxSize()) {
@@ -121,6 +137,7 @@ fun ReaderScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 if (context == ReaderContext.ONBOARDING) Eyebrow("Your first reflection · ${shown.reference}")
+                if (isExtra) Eyebrow("Today already counts · one more for you", FikrColors.gold)
                 AyahBlock(model.content, shown, surface, arabicSize = 30)
                 if (context == ReaderContext.GATE && RecitationService.isConfigured) {
                     ListenButton(model, shown, surface, onShowPaywall)
@@ -147,33 +164,65 @@ fun ReaderScreen(
                     },
                     surface = surface, enabled = canFinish,
                 ) {
-                    if (context == ReaderContext.ONBOARDING) onFinish(FikrModel.AfterReading.STAY_PAUSED) else reflecting = true
+                    if (context == ReaderContext.ONBOARDING) {
+                        onRead(secondsRead)
+                        onFinish(FikrModel.AfterReading.STAY_PAUSED)
+                    } else {
+                        reflecting = true
+                    }
                 }
             }
         }
     }
 }
 
+private fun continueTitle(model: FikrModel) =
+    if (model.mode == GateMode.GENTLE) "Continue to my apps · ${FikrStore.unlockLabel(model.effectiveUnlockMinutes)}"
+    else "Open my apps for today"
+
+private val REFLECTION_OPTIONS = listOf(
+    "I need more dhikr in my day",
+    "I've been looking for rest in the wrong places",
+    "Remember Allah before I reach for my phone",
+)
+
+/** The passage's own question, with quick picks or the user's own words. Saved in the Journal. */
 @Composable
-private fun ReflectStep(model: FikrModel, surface: Surface, onFinish: (FikrModel.AfterReading) -> Unit) {
+private fun ReflectStep(portion: Portion, surface: Surface, onDone: (String?) -> Unit) {
     var chosen by remember { mutableStateOf<String?>(null) }
-    val options = listOf(
-        "I need more dhikr in my day",
-        "I've been looking for rest in the wrong places",
-        "Remember Allah before I reach for my phone",
-        "Something else",
-    )
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 72.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("What stayed with you?", style = FikrType.serif(32), color = surface.text)
-        options.forEach { option -> ChoiceRow(option, isSelected = chosen == option, surface = surface) { chosen = option } }
-        Text("Saved only on this phone.", style = FikrType.ui(13), color = surface.secondary)
-        Spacer(Modifier.weight(1f))
-        PrimaryButton("I'm done for now", surface) { onFinish(FikrModel.AfterReading.STAY_PAUSED) }
-        SecondaryButton(
-            if (model.mode == GateMode.GENTLE) "Continue to my apps · ${FikrStore.unlockLabel(model.effectiveUnlockMinutes)}"
-            else "Open my apps for today",
-            surface,
-        ) { onFinish(FikrModel.AfterReading.OPEN_APPS) }
+    var note by remember { mutableStateOf("") }
+    val answer = note.trim().ifEmpty { chosen }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 56.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Eyebrow("Reflect · ${portion.reference}", FikrColors.gold)
+            Text(portion.reflection, style = FikrType.serif(28), color = surface.text, modifier = Modifier.padding(bottom = 8.dp))
+            REFLECTION_OPTIONS.forEach { option ->
+                ChoiceRow(option, isSelected = chosen == option && note.isEmpty(), surface = surface) {
+                    chosen = if (chosen == option) null else option
+                    note = ""
+                }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it; if (it.isNotEmpty()) chosen = null },
+                placeholder = { Text("Or in your own words…", color = surface.secondary) },
+                textStyle = FikrType.ui(16).copy(color = surface.text),
+                minLines = 2, maxLines = 5,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = surface.accent, unfocusedBorderColor = surface.line,
+                    focusedContainerColor = surface.card, unfocusedContainerColor = surface.card, cursorColor = surface.accent,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text("Saved only on this phone, in your Journal.", style = FikrType.ui(13), color = surface.secondary)
+        }
+        Box(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+            PrimaryButton(if (answer == null) "Finish" else "Save and finish", surface) { onDone(answer) }
+        }
     }
 }
 

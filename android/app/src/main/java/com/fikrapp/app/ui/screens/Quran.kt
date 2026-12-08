@@ -1,6 +1,20 @@
 package com.fikrapp.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.fikrapp.app.ui.theme.Eyebrow
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,6 +121,24 @@ fun SurahListScreen(model: FikrModel, nav: NavController) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
         LazyColumn(Modifier.fillMaxSize()) {
+            if (query.isBlank() && model.bookmarks.isNotEmpty()) {
+                item { Box(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)) { Eyebrow("Bookmarks") } }
+                items(model.bookmarks, key = { "b${it.surah}:${it.ayah}" }) { mark ->
+                    val surah = model.content.surah(mark.surah)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { nav.navigate(Routes.surah(mark.surah, mark.ayah)) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(Icons.Filled.Bookmark, contentDescription = null, tint = FikrColors.amber, modifier = Modifier.size(20.dp))
+                        Text("${surah.name} ${mark.surah}:${mark.ayah}", style = FikrType.ui(16), color = FikrColors.ink, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { model.toggleBookmark(mark.surah, mark.ayah) }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Remove bookmark", tint = FikrColors.inkSecondary, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                item { Box(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) { Eyebrow("Surahs") } }
+            }
             items(surahs, key = { it.number }) { surah ->
                 Row(
                     Modifier.fillMaxWidth().clickable { nav.navigate(Routes.surah(surah.number)) }.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -125,74 +157,156 @@ fun SurahListScreen(model: FikrModel, nav: NavController) {
     }
 }
 
+/**
+ * A whole surah. Reading here counts toward the streak once enough ayat were seen for long enough;
+ * the reader also remembers where you stopped, keeps bookmarks (long-press an ayah) and tracks
+ * Al-Kahf on Fridays.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SurahReaderScreen(model: FikrModel, nav: NavController, number: Int) {
+fun SurahReaderScreen(model: FikrModel, nav: NavController, number: Int, startAyah: Int = 0) {
     val surah = model.content.surah(number)
     val ayat: List<Ayah> = remember(number, model.translationCode) { model.content.ayat(number, 1, surah.ayahCount) }
-    val listState = rememberLazyListState()
+    // Header items come first, so ayah n is item n.
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (startAyah > 1) startAyah.coerceAtMost(surah.ayahCount) else 0)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    val seen = remember(number) { mutableSetOf<Int>() }
+    var secondsHere by remember(number) { mutableIntStateOf(0) }
+    var hasCounted by remember(number) { mutableStateOf(false) }
+    var countedAyat by remember(number) { mutableIntStateOf(0) }
+    var toast by remember { mutableStateOf<String?>(null) }
+
+    fun visibleAyat(): List<Int> = listState.layoutInfo.visibleItemsInfo.map { it.index }.filter { it in 1..surah.ayahCount }
+
+    fun countIfRead() {
+        val needed = minOf(FikrModel.MINIMUM_SURAH_AYAT, surah.ayahCount)
+        if (hasCounted || seen.size < needed || secondsHere < FikrModel.MINIMUM_SURAH_SECONDS) return
+        hasCounted = true
+        countedAyat = seen.size
+        val wasRead = model.streak.isTodayRead
+        model.recordSurahReading(seen.size, secondsHere)
+        if (!wasRead) {
+            toast = if (model.streak.current > 1) "Today counts · ${model.streak.current} days" else "Today counts"
+            scope.launch { delay(3_000); toast = null }
+        }
+    }
+
+    // Track which ayat came on screen.
+    LaunchedEffect(number, listState) {
+        snapshotFlow { visibleAyat() }.collect { visible ->
+            val fresh = visible.filter { seen.add(it) }
+            if (number == 18 && fresh.isNotEmpty()) model.noteKahf(fresh.toSet())
+            countIfRead()
+        }
+    }
+    // Time only counts while this screen is in front.
+    LaunchedEffect(number) {
+        while (true) {
+            delay(1_000)
+            if (!hasCounted && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                secondsHere++
+                countIfRead()
+            }
+        }
+    }
 
     fun play(from: Int) {
         if (!model.isPlus) { nav.navigate(Routes.PAYWALL); return }
         scope.launch { AudioPlayer.play(context, number, from, recitation = model.reciterId) }
     }
 
-    // Keep the ayah being recited on screen (header items come first).
+    // Keep the ayah being recited on screen.
     LaunchedEffect(AudioPlayer.currentKey) {
         val key = AudioPlayer.currentKey ?: return@LaunchedEffect
         if (!key.startsWith("$number:")) return@LaunchedEffect
         val ayah = key.substringAfter(":").toIntOrNull() ?: return@LaunchedEffect
-        listState.animateScrollToItem((ayah - 1) + 1)
+        listState.animateScrollToItem(ayah)
     }
-    DisposableEffect(number) { onDispose { AudioPlayer.stop() } }
+    DisposableEffect(number) {
+        onDispose {
+            AudioPlayer.stop()
+            // Remember where the reader stopped, once they've actually read a little.
+            val top = visibleAyat().minOrNull()
+            if (top != null && (seen.size >= 3 || top > 1)) model.saveSurahPosition(number, top)
+            if (hasCounted && seen.size > countedAyat) model.recordSurahExtra(seen.size - countedAyat, 0)
+        }
+    }
 
-    Column(Modifier.fillMaxSize().background(FikrColors.parchment)) {
-        FikrTopBar(surah.name, onBack = { nav.popBackStack() }) {
-            if (RecitationService.isConfigured) {
-                if (AudioPlayer.isLoading) {
-                    CircularProgressIndicator(Modifier.size(22.dp).padding(2.dp), color = FikrColors.ink, strokeWidth = 2.dp)
-                } else {
-                    IconButton(onClick = {
-                        when {
-                            AudioPlayer.isPlaying -> AudioPlayer.pause()
-                            AudioPlayer.hasSession && AudioPlayer.currentKey?.startsWith("$number:") == true -> AudioPlayer.resume()
-                            else -> play(1)
+    Box(Modifier.fillMaxSize().background(FikrColors.parchment)) {
+        Column(Modifier.fillMaxSize()) {
+            FikrTopBar(surah.name, onBack = { nav.popBackStack() }) {
+                if (RecitationService.isConfigured) {
+                    if (AudioPlayer.isLoading) {
+                        CircularProgressIndicator(Modifier.size(22.dp).padding(2.dp), color = FikrColors.ink, strokeWidth = 2.dp)
+                    } else {
+                        IconButton(onClick = {
+                            when {
+                                AudioPlayer.isPlaying -> AudioPlayer.pause()
+                                AudioPlayer.hasSession && AudioPlayer.currentKey?.startsWith("$number:") == true -> AudioPlayer.resume()
+                                else -> play(visibleAyat().minOrNull() ?: 1)
+                            }
+                        }) {
+                            Icon(if (AudioPlayer.isPlaying) Icons.Filled.PauseCircle else Icons.Filled.PlayCircle,
+                                contentDescription = if (AudioPlayer.isPlaying) "Pause recitation" else "Play recitation", tint = FikrColors.ink)
                         }
-                    }) {
-                        Icon(if (AudioPlayer.isPlaying) Icons.Filled.PauseCircle else Icons.Filled.PlayCircle,
-                            contentDescription = if (AudioPlayer.isPlaying) "Pause recitation" else "Play recitation", tint = FikrColors.ink)
                     }
                 }
+                TranslationMenu(model)
             }
-            TranslationMenu(model)
-        }
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            item {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(surah.arabicName, style = FikrType.quran(30), color = FikrColors.ink)
-                    Text("${surah.englishName} · ${surah.ayahCount} ayat · ${surah.revelation}", style = FikrType.ui(13), color = FikrColors.inkSecondary)
-                    AudioPlayer.errorMessage?.let { Text(it, style = FikrType.ui(14), color = FikrColors.amberText, textAlign = TextAlign.Center) }
-                    if (surah.opensWithBasmala) BasmalaHeading()
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                item {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(surah.arabicName, style = FikrType.quran(30), color = FikrColors.ink)
+                        Text("${surah.englishName} · ${surah.ayahCount} ayat · ${surah.revelation}", style = FikrType.ui(13), color = FikrColors.inkSecondary)
+                        AudioPlayer.errorMessage?.let { Text(it, style = FikrType.ui(14), color = FikrColors.amberText, textAlign = TextAlign.Center) }
+                        if (surah.opensWithBasmala) BasmalaHeading()
+                    }
                 }
-            }
-            items(ayat, key = { it.key }) { ayah ->
-                Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                    AyahRow(
-                        ayah, arabicSize = 26,
-                        isCurrent = AudioPlayer.isCurrent(number, ayah.number),
-                        onPlay = if (RecitationService.isConfigured) ({ play(ayah.number) }) else null,
+                items(ayat, key = { it.key }) { ayah ->
+                    val marked = model.isBookmarked(number, ayah.number)
+                    Column(
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = { model.toggleBookmark(number, ayah.number) },
+                            onLongClickLabel = if (marked) "Remove bookmark" else "Bookmark this ayah",
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(22.dp),
+                    ) {
+                        if (marked) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Filled.Bookmark, contentDescription = null, tint = FikrColors.amber, modifier = Modifier.size(16.dp))
+                                Text("Bookmarked", style = FikrType.ui(12, semibold = true), color = FikrColors.amberText)
+                            }
+                        }
+                        AyahRow(
+                            ayah, arabicSize = 26,
+                            isCurrent = AudioPlayer.isCurrent(number, ayah.number),
+                            onPlay = if (RecitationService.isConfigured) ({ play(ayah.number) }) else null,
+                        )
+                        HorizontalDivider(color = FikrColors.line)
+                    }
+                }
+                item {
+                    Text(
+                        "Long-press an ayah to bookmark it. Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: ${model.content.translation.translator}." +
+                            if (RecitationService.isConfigured) " Recitation: Quran Foundation." else "",
+                        style = FikrType.ui(12), color = FikrColors.inkSecondary,
                     )
-                    HorizontalDivider(color = FikrColors.line)
                 }
             }
-            item {
-                Text(
-                    "Arabic: Tanzil Quran Text (tanzil.net). Translation of meaning: ${model.content.translation.translator}." +
-                        if (RecitationService.isConfigured) " Recitation: Quran Foundation." else "",
-                    style = FikrType.ui(12), color = FikrColors.inkSecondary,
-                )
+        }
+        toast?.let {
+            Row(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp)
+                    .background(FikrColors.ink, CircleShape).padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = FikrColors.parchment, modifier = Modifier.size(18.dp))
+                Text(it, style = FikrType.ui(15, semibold = true), color = FikrColors.parchment)
             }
         }
     }

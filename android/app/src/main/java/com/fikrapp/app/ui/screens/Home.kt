@@ -17,6 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.fikrapp.app.FikrModel
+import com.fikrapp.app.data.DayMath
 import com.fikrapp.app.data.ReadingPlan
 import com.fikrapp.app.data.Salah
 import com.fikrapp.app.ui.Routes
@@ -61,7 +65,8 @@ fun HomeScreen(model: FikrModel, nav: NavController) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("As-salamu alaykum", style = FikrType.ui(14), color = FikrColors.inkSecondary)
-                Text("Today", style = FikrType.serif(28), color = FikrColors.ink)
+                Text(longDay(DayMath.today()), style = FikrType.serif(28), color = FikrColors.ink)
+                Text(hijriDate(model.hijriOffset), style = FikrType.ui(14), color = FikrColors.inkSecondary)
             }
             IconButton(onClick = { nav.navigate(Routes.SETTINGS) }) {
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = FikrColors.ink)
@@ -70,15 +75,50 @@ fun HomeScreen(model: FikrModel, nav: NavController) {
         }
 
         if (!model.isPausingReady || model.blockedPackages.isEmpty()) SetupWarning(model, nav)
+        if (model.shouldWelcomeBack) WelcomeBackCard(model)
         RamadanCard(model, nav)
         TodayCard(model)
+        KahfCard(model, nav)
+        StreakCard(model)
+        SupportCard(model) { nav.navigate(Routes.PAYWALL) }
+        ChallengeCard(model, nav)
         PrayerCard(model, nav)
-        Stats(model)
         if (model.readingPlan == ReadingPlan.KHATM && !model.isRamadanKhatmActive) KhatmProgress(model)
+        model.lastSurahPosition?.let { position ->
+            val surah = model.content.surah(position.surah)
+            LinkRow("Continue ${surah.name}", "${surah.number}:${position.ayah} · where you stopped", Icons.AutoMirrored.Filled.MenuBook) {
+                nav.navigate(Routes.surah(position.surah, position.ayah))
+            }
+        }
         QuranLink(nav)
+        LinkRow("Challenges", challengesSubtitle(model), Icons.Outlined.Flag) { nav.navigate(Routes.CHALLENGES) }
+        LinkRow(
+            "Journal",
+            if (model.journal.isEmpty()) "Your reflections, kept on this phone"
+            else "${model.journal.size} reflection${if (model.journal.size == 1) "" else "s"} · only on this phone",
+            Icons.Outlined.Book,
+        ) { nav.navigate(Routes.JOURNAL) }
         PausingStatus(model)
     }
 }
+
+private fun challengesSubtitle(model: FikrModel): String {
+    val done = model.finishedChallenges.count { it.completed }
+    return when {
+        model.activeChallenges.isNotEmpty() -> "${model.activeChallenges.size} running · Kahf Fridays"
+        done > 0 -> "$done completed · start another"
+        else -> "40 days, Kahf Fridays and seasonal ones"
+    }
+}
+
+/** Today's Hijri (Umm al-Qura) date, with the user's moon-sighting adjustment. */
+private fun hijriDate(offset: Int): String = runCatching {
+    val date = java.time.LocalDate.now().plusDays(offset.toLong())
+    java.time.chrono.HijrahDate.from(date).format(
+        java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
+            .withChronology(java.time.chrono.HijrahChronology.INSTANCE).withLocale(java.util.Locale.getDefault())
+    )
+}.getOrDefault("")
 
 @Composable
 private fun SetupWarning(model: FikrModel, nav: NavController) {
@@ -98,23 +138,29 @@ private fun SetupWarning(model: FikrModel, nav: NavController) {
 @Composable
 private fun TodayCard(model: FikrModel) {
     val portion = model.todayPortion
+    val extra = model.isReadingExtra
     Column(
-        Modifier.fillMaxWidth().background(FikrColors.ink, RoundedCornerShape(24.dp)).padding(24.dp),
+        Modifier.fillMaxWidth().background(FikrColors.heroCard, RoundedCornerShape(24.dp)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Eyebrow("Today's ayah · ${portion.reference}", FikrColors.gold)
-        Text(portion.ayat.firstOrNull()?.arabic.orEmpty(), style = FikrType.quran(24), color = FikrColors.parchment,
+        Eyebrow(if (extra) "Today's ayah ✓ · another for you" else "Today's ayah · ${portion.reference}", FikrColors.gold)
+        Text(portion.ayat.firstOrNull()?.arabic.orEmpty(), style = FikrType.quran(24), color = FikrColors.heroText,
             textAlign = TextAlign.End, maxLines = 3, modifier = Modifier.fillMaxWidth())
         Text(
-            if (model.isReadingThrough) "Next in your read-through · ${portion.ayat.size} ayat"
-            else "About a minute · the ayah and what's in it for you",
+            when {
+                extra -> "${portion.reference} · whenever you like"
+                model.isReadingThrough -> "Next in your read-through · ${portion.ayat.size} ayat"
+                else -> "About a minute · the ayah and what's in it for you"
+            },
             style = FikrType.ui(15), color = FikrColors.creamSecondary,
         )
         Button(
             onClick = { model.isShowingReader = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = FikrColors.parchment, contentColor = FikrColors.ink),
-        ) { Text(if (model.isTodayCompleted) "Read again" else "Read now", style = FikrType.ui(16, semibold = true)) }
+            colors = ButtonDefaults.buttonColors(containerColor = FikrColors.heroText, contentColor = androidx.compose.ui.graphics.Color(0xFF1F2A2E)),
+        ) {
+            Text(if (extra) "Read another" else if (model.isTodayCompleted) "Read again" else "Read now", style = FikrType.ui(16, semibold = true))
+        }
     }
 }
 
@@ -143,22 +189,6 @@ private fun PrayerCard(model: FikrModel, nav: NavController) {
                 Eyebrow("Prayer times")
                 Text("Pause apps when it's time to pray.", style = FikrType.ui(16, semibold = true), color = FikrColors.ink)
                 TextButton(onClick = { nav.navigate(Routes.PRAYER) }) { Text("Set up", style = FikrType.ui(15, semibold = true), color = FikrColors.sage) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stats(model: FikrModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(
-            "${model.currentStreak}" to if (model.currentStreak == 1) "day with the Quran" else "days with the Quran",
-            "${model.completedDays.size}" to "reflections",
-            "${model.blockedPackages.size}" to "apps paused",
-        ).forEach { (value, label) ->
-            FikrCard(Modifier.weight(1f)) {
-                Text(value, style = FikrType.serif(28), color = FikrColors.ink)
-                Text(label, style = FikrType.ui(12), color = FikrColors.inkSecondary)
             }
         }
     }

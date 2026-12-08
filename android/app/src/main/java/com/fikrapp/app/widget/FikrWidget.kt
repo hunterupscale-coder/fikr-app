@@ -74,7 +74,10 @@ class FikrWidget : GlanceAppWidget() {
             "Verily in the remembrance of Allah do hearts find rest.",
         )
 
-        suspend fun refresh(context: Context) = FikrWidget().updateAll(context)
+        suspend fun refresh(context: Context) {
+            FikrWidget().updateAll(context)
+            StreakWidget().updateAll(context)
+        }
     }
 }
 
