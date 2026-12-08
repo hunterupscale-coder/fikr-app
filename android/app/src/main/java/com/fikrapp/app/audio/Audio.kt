@@ -98,13 +98,13 @@ object AudioPlayer {
                 setMediaItems(files.map { MediaItem.Builder().setUri(it.url).setMediaId("$surah:${it.verse}").build() })
                 addListener(object : Player.Listener {
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                        currentKey = mediaItem?.mediaId
+                        AudioPlayer.currentKey = mediaItem?.mediaId
                     }
                     override fun onIsPlayingChanged(playing: Boolean) {
-                        isPlaying = playing
+                        AudioPlayer.isPlaying = playing
                     }
                     override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_ENDED) stop()
+                        if (state == Player.STATE_ENDED) AudioPlayer.stop()
                     }
                 })
                 prepare()
