@@ -135,11 +135,11 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
     /** Set to open the reader (from the pause screen, widget, or Home). */
     var isShowingReader by mutableStateOf(false)
     var permissionsVersion by mutableStateOf(0)
+        private set
     /** A surah to open (from an app shortcut or the Kahf reminder). */
     var requestedSurah by mutableStateOf<Int?>(null)
     /** A screen to open (from an app shortcut). */
     var requestedRoute by mutableStateOf<String?>(null)
-        private set
 
     init {
         readingLog.migrate(store.completedDays)
