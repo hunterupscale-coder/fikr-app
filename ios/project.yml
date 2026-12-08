@@ -22,7 +22,7 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities)
     DEVELOPMENT_TEAM: MT6CRHQFGC
     CODE_SIGN_STYLE: Automatic
@@ -80,6 +80,7 @@ targets:
         com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme:
@@ -117,6 +118,7 @@ targets:
         com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.ShieldConfiguration
 
   ShieldAction:
@@ -141,6 +143,7 @@ targets:
         com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.ShieldAction
 
   DeviceActivityMonitor:
@@ -168,6 +171,7 @@ targets:
         com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.DeviceActivityMonitor
 
   FikrWidget:
@@ -195,6 +199,7 @@ targets:
         com.apple.security.application-groups: [group.com.fikrapp.app]
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.Widget
 
   # Pure-logic unit tests (no app host): the streak rules.
@@ -207,5 +212,6 @@ targets:
       - path: Shared/Challenges.swift
     settings:
       base:
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.fikrapp.app.tests
         GENERATE_INFOPLIST_FILE: YES
