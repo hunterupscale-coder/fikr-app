@@ -9,7 +9,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.fikrapp.app.data.ChallengeEngine
+import com.fikrapp.app.data.ChallengeEnrollment
+import com.fikrapp.app.data.ChallengeKind
+import com.fikrapp.app.data.DailyGoal
+import com.fikrapp.app.data.DayMath
+import com.fikrapp.app.data.ExcusedPause
 import com.fikrapp.app.data.FikrStore
+import com.fikrapp.app.data.JournalEntry
+import com.fikrapp.app.data.ReadingDay
+import com.fikrapp.app.data.ReadingLog
+import com.fikrapp.app.data.ReadingSource
+import com.fikrapp.app.data.StreakEngine
 import com.fikrapp.app.data.GateMode
 import com.fikrapp.app.data.Portion
 import com.fikrapp.app.data.PrayerSettings
@@ -48,6 +59,7 @@ private class Persisted<T>(initial: T, private val save: (T) -> Unit, private va
 class FikrModel(private val context: Context, private val scope: CoroutineScope) {
     val store = FikrStore(context)
     val content = QuranContent(context)
+    val readingLog = ReadingLog(context)
 
     var isOnboarded by Persisted(store.isOnboarded, { store.isOnboarded = it })
     var intentions by Persisted(store.intentions, { store.intentions = it })
@@ -78,6 +90,33 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
     var reciterId by Persisted(store.reciterId, { store.reciterId = it })
     var unlockMinutes by Persisted(store.unlockMinutes, { store.unlockMinutes = it })
 
+    // Streak & daily loop (port of iOS phases 1–5)
+    var dailyGoal by Persisted(store.dailyGoal, { store.dailyGoal = it })
+    var extraInsightId by Persisted(store.extraInsightId.orEmpty(), { store.extraInsightId = it }, { refreshTodayReference() })
+        private set
+    var bookmarks by Persisted(store.bookmarks, { store.bookmarks = it })
+        private set
+    var lastSurahPosition by Persisted(store.lastSurahPosition, { store.lastSurahPosition = it })
+        private set
+    var challenges by Persisted(store.challenges, { store.challenges = it })
+    var kahfFridays by Persisted(store.kahfFridays, { store.kahfFridays = it })
+        private set
+    var kahfAyat by Persisted(store.kahfAyat, { store.kahfAyat = it })
+        private set
+    var streak by mutableStateOf(StreakEngine.State())
+        private set
+    var readingDays by mutableStateOf<Map<String, ReadingDay>>(emptyMap())
+        private set
+    var journal by mutableStateOf<List<JournalEntry>>(emptyList())
+        private set
+    var excusedPause by mutableStateOf<ExcusedPause?>(null)
+        private set
+    var welcomeBackSeen by mutableStateOf(readingLog.welcomeBackSeen)
+        private set
+    var challengeToCelebrate by mutableStateOf<ChallengeEnrollment?>(null)
+    var supportHiddenUntil by Persisted(store.supportHiddenUntil, { store.supportHiddenUntil = it })
+    private var currentReadingLogged = false
+
     var hasPlus by Persisted(store.hasPlus, { store.hasPlus = it }, { plusChanged() })
         private set
     var debugPretendPlus by Persisted(store.debugPretendPlus, { store.debugPretendPlus = it }, { plusChanged() })
@@ -98,6 +137,9 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
         private set
 
     init {
+        readingLog.migrate(store.completedDays)
+        rolloverDailyAyah()
+        refreshStreak()
         refreshTodayReference()
         PrayerCalculator.refreshWindows(store)
         refreshPauseState()
@@ -117,7 +159,8 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
             if (isRamadanKhatmActive) return content.khatmPortion(khatmPosition, ramadanAyatPerSession)
             if (isRamadanModeActive && readingPlan == ReadingPlan.DAILY) return content.ramadanPortion(ramadanStatus.day ?: 1)
             return when (readingPlan) {
-                ReadingPlan.DAILY -> content.insightPortion(currentInsightId) ?: content.dailyPortion()
+                ReadingPlan.DAILY -> content.insightPortion(if (isTodayCompleted) extraInsightId else currentInsightId)
+                    ?: content.dailyPortion()
                 ReadingPlan.KHATM -> content.khatmPortion(khatmPosition, ayatPerSession)
             }
         }
@@ -158,10 +201,194 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
 
     enum class AfterReading { STAY_PAUSED, OPEN_APPS }
 
-    fun finishReading(choice: AfterReading) {
-        if (readingPlan == ReadingPlan.DAILY && !isRamadanModeActive) {
+    /** On the daily plan, today's ayah stays the same all day; a new one comes the next day. */
+    fun rolloverDailyAyah() {
+        val today = DayMath.today()
+        val stored = store.dailyAyahDay
+        if (stored != null && stored != today) {
             store.recentInsightIds = store.recentInsightIds + currentInsightId
             currentInsightId = content.randomInsightId(store.recentInsightIds) ?: currentInsightId
+        }
+        if (stored != today || extraInsightId.isEmpty() || extraInsightId == currentInsightId) {
+            extraInsightId = content.randomInsightId(store.recentInsightIds + currentInsightId) ?: currentInsightId
+        }
+        store.dailyAyahDay = today
+    }
+
+    /** Today's ayah on the daily plan has been read: Home and the pause now offer another. */
+    val isReadingExtra: Boolean get() = readingPlan == ReadingPlan.DAILY && !isRamadanModeActive && isTodayCompleted
+
+    /** Recomputes the streak (on launch, after reading, and when the app comes back). */
+    fun refreshStreak() {
+        val today = DayMath.today()
+        readingDays = readingLog.days
+        excusedPause = readingLog.activePause(today)
+        streak = readingLog.streak(today)
+        journal = readingLog.journalEntries
+        store.recordStreakForWidget(streak.current, streak.isTodayRead,
+            (0 until 7).map { DayMath.adding(-it, today) }.filter { readingLog.isRead(it) })
+        updateWidget()
+    }
+
+    private val todaysFajr: Long? get() = todaysPrayers.firstOrNull { it.salah == Salah.FAJR }?.time
+
+    /** Records a reading toward the streak. Before Fajr it still counts for yesterday if yesterday is unread. */
+    private fun logReading(ayat: Int, seconds: Int, source: ReadingSource, journal: JournalEntry? = null) {
+        val day = StreakEngine.creditDay(System.currentTimeMillis(), todaysFajr) { readingLog.isRead(it) }
+        readingLog.record(day, ayat, seconds, source, journal = journal)
+        refreshStreak()
+        evaluateChallenges()
+        onReadingLogged()
+    }
+
+    /** Hook for reminders (set by the reminder scheduler). */
+    var onReadingLogged: () -> Unit = {}
+
+    data class CompletionMoment(val day: Int, val isNewDay: Boolean, val milestone: Int?, val completedKhatm: Boolean)
+
+    /** Logs a gate reading (time read and the reflection) and returns what to celebrate. */
+    fun completeReading(portion: Portion, seconds: Int, answer: String?): CompletionMoment {
+        val before = streak
+        val trimmed = answer?.trim().orEmpty()
+        val entry = if (trimmed.isEmpty()) null else JournalEntry(date = System.currentTimeMillis(), reference = portion.reference,
+            question = portion.reflection, answer = trimmed)
+        logReading(portion.ayat.size, seconds, ReadingSource.PORTION, entry)
+        currentReadingLogged = true
+        val finishesKhatm = isReadingThrough && content.positionAfter(portion) == QuranPosition.START && khatmPosition != QuranPosition.START
+        val isNewDay = streak.lifetime > before.lifetime
+        val milestone = if (isNewDay) StreakEngine.milestone(before.current, streak.current) else null
+        return CompletionMoment(streak.current, isNewDay, milestone, finishesKhatm)
+    }
+
+    /** The first reflection in onboarding is day one of the streak. */
+    fun recordOnboardingReading(ayat: Int, seconds: Int) = logReading(ayat, seconds, ReadingSource.PORTION)
+
+    /** Free reading in a surah counts once at least MINIMUM_SURAH_AYAT ayat were read. */
+    fun recordSurahReading(ayat: Int, seconds: Int) = logReading(ayat, seconds, ReadingSource.SURAH)
+
+    /** Ayat read after a surah reading already counted (toward the daily goal, not the streak). */
+    fun recordSurahExtra(ayat: Int, seconds: Int) {
+        if (ayat <= 0) return
+        readingLog.record(DayMath.today(), ayat, seconds, ReadingSource.SURAH, countsAsPortion = false)
+        refreshStreak()
+    }
+
+    val todayGoalProgress: Double get() = dailyGoal.progress(readingDays[DayMath.today()])
+
+    // Continue reading & bookmarks
+
+    fun saveSurahPosition(surah: Int, ayah: Int) { lastSurahPosition = QuranPosition(surah, ayah) }
+    fun isBookmarked(surah: Int, ayah: Int) = QuranPosition(surah, ayah) in bookmarks
+    fun toggleBookmark(surah: Int, ayah: Int) {
+        val position = QuranPosition(surah, ayah)
+        bookmarks = if (position in bookmarks) bookmarks - position else listOf(position) + bookmarks
+    }
+
+    // Excused pause
+
+    fun startExcusedPause(reason: ExcusedPause.Reason) { readingLog.startPause(reason, DayMath.today()); refreshStreak() }
+    fun endExcusedPause() { readingLog.endPause(DayMath.today()); refreshStreak() }
+    val excusedPauseLastDay: String? get() = excusedPause?.let { DayMath.adding(StreakEngine.MAX_EXCUSED_DAYS - 1, it.start) }
+
+    // Welcome back
+
+    /** After a streak of 3+ days ended in the last week, Home welcomes the user back once. */
+    val shouldWelcomeBack: Boolean
+        get() {
+            val brokenOn = streak.brokenOn ?: return false
+            if (streak.lastBrokenStreak < 3 || streak.current > 1 || welcomeBackSeen == brokenOn) return false
+            return DayMath.days(brokenOn, DayMath.today()) <= 7
+        }
+
+    fun dismissWelcomeBack() {
+        readingLog.welcomeBackSeen = streak.brokenOn
+        welcomeBackSeen = streak.brokenOn
+    }
+
+    // Challenges
+
+    val activeChallenges: List<ChallengeEnrollment> get() = challenges.filter { it.finishedOn == null }
+    val finishedChallenges: List<ChallengeEnrollment> get() = challenges.filter { it.finishedOn != null }.sortedByDescending { it.finishedOn }
+
+    /** Challenges that can be joined today, with the day each would start. */
+    val offeredChallenges: List<Pair<ChallengeKind, String>>
+        get() = ChallengeKind.entries.filter { it != ChallengeKind.COMEBACK }.mapNotNull { kind ->
+            val start = ChallengeEngine.offer(kind, DayMath.today(), hijriOffset) ?: return@mapNotNull null
+            // One of each at a time, and a seasonal one only once a season.
+            if (challenges.any { it.kind == kind && (it.finishedOn == null || it.start == start) }) null else kind to start
+        }
+
+    val seasonalOffer: Pair<ChallengeKind, String>? get() = offeredChallenges.firstOrNull { it.first != ChallengeKind.FORTY }
+
+    fun progress(challenge: ChallengeEnrollment): ChallengeEngine.Progress {
+        val today = DayMath.today()
+        val read = readingDays.filter { it.value.portions > 0 }.keys
+        val kept = streak.graceDays + streak.madeUpDays + readingLog.excusedDays(today)
+        return ChallengeEngine.progress(challenge, read, kept, today)
+    }
+
+    fun join(kind: ChallengeKind) {
+        if (activeChallenges.any { it.kind == kind }) return
+        val start = ChallengeEngine.offer(kind, DayMath.today(), hijriOffset) ?: return
+        challenges = challenges + ChallengeEnrollment(kind = kind, start = start, joinedOn = DayMath.today())
+        evaluateChallenges()
+    }
+
+    fun leave(challenge: ChallengeEnrollment) { challenges = challenges.filter { it.id != challenge.id } }
+
+    /** Closes challenges that were completed, missed or ran out, and records each in the Journal. */
+    fun evaluateChallenges() {
+        if (readingLog.days.isEmpty()) return
+        readingDays = readingLog.days
+        val today = DayMath.today()
+        var celebrate: ChallengeEnrollment? = null
+        val updated = challenges.map { c ->
+            if (c.finishedOn != null) return@map c
+            val p = progress(c)
+            if (!(p.isComplete || p.isBroken || p.isOver)) return@map c
+            val answer = if (p.isComplete) "Completed: ${c.kind.length} of ${c.kind.length} days." else "Read ${p.read} of ${c.kind.length} days."
+            readingLog.addJournal(JournalEntry(date = System.currentTimeMillis(), reference = c.kind.title,
+                question = if (p.isComplete) "Challenge complete" else "Challenge ended", answer = answer), today)
+            val done = c.copy(finishedOn = today, completed = p.isComplete)
+            if (p.isComplete) celebrate = done
+            done
+        }
+        if (updated == challenges) return
+        challenges = updated
+        journal = readingLog.journalEntries
+        readingDays = readingLog.days
+        celebrate?.let { challengeToCelebrate = it }
+    }
+
+    // Kahf Fridays
+
+    val isFriday: Boolean get() = ChallengeEngine.isFriday(DayMath.today())
+    val isKahfDoneToday: Boolean get() = DayMath.today() in kahfFridays
+    val kahfAyatToday: Int get() = kahfAyat[DayMath.today()]?.size ?: 0
+    val kahfRun: Int get() = ChallengeEngine.kahfRun(kahfFridays, DayMath.today())
+
+    /** Called as the reader shows ayat of Al-Kahf. On a Friday, reading 100 of its 110 ayat counts. */
+    fun noteKahf(ayat: Set<Int>) {
+        if (!isFriday || isKahfDoneToday) return
+        val today = DayMath.today()
+        val seen = (kahfAyat[today].orEmpty().toSet() + ayat)
+        if (seen.size == kahfAyat[today]?.size) return
+        kahfAyat = mapOf(today to seen.sorted())   // only today's are kept
+        if (seen.size >= ChallengeEngine.KAHF_AYAT_NEEDED) {
+            kahfFridays = kahfFridays + today
+            onReadingLogged()
+        }
+    }
+
+    /** Gentle support card on Home once a 7-day streak is reached; "Not now" hides it for 30 days. */
+    val shouldShowSupportCard: Boolean get() = !isPlus && streak.current >= 7 && System.currentTimeMillis() > supportHiddenUntil
+
+    fun finishReading(choice: AfterReading) {
+        val portionRead = todayPortion
+        if (isReadingExtra) {
+            // Today's ayah stays for the day; the next extra reading brings a different one.
+            store.recentInsightIds = store.recentInsightIds + extraInsightId
+            extraInsightId = content.randomInsightId(store.recentInsightIds + currentInsightId) ?: extraInsightId
         }
         if (isReadingThrough) {
             val next = content.positionAfter(todayPortion)
@@ -170,6 +397,9 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
         }
         store.markTodayCompleted()
         completedDays = store.completedDays
+        if (!currentReadingLogged) logReading(portionRead.ayat.size, 0, ReadingSource.PORTION)
+        currentReadingLogged = false
+        refreshTodayReference()
 
         store.unlockUntil = if (mode == GateMode.GENTLE && choice == AfterReading.OPEN_APPS)
             store.unlockEnd(System.currentTimeMillis(), effectiveUnlockMinutes) else 0L
@@ -270,6 +500,9 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
 
     /** Called whenever the app comes to the front: self-heal everything. */
     fun onResume() {
+        rolloverDailyAyah()
+        refreshStreak()
+        evaluateChallenges()
         PrayerCalculator.refreshWindows(store)
         refreshTodayReference()
         refreshPauseState()
@@ -304,6 +537,12 @@ class FikrModel(private val context: Context, private val scope: CoroutineScope)
         if (isOnboarded && blockedPackages.isNotEmpty() && isPausingReady) {
             runCatching { ContextCompat.startForegroundService(context, android.content.Intent(context, AppMonitorService::class.java)) }
         }
+    }
+
+    companion object {
+        /** Free reading in a surah counts toward the streak after this many ayat (and 30 s). */
+        const val MINIMUM_SURAH_AYAT = 5
+        const val MINIMUM_SURAH_SECONDS = 30
     }
 
     private fun updateWidget() {

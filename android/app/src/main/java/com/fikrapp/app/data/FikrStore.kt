@@ -142,6 +142,45 @@ class FikrStore(context: Context) {
         get() = prefs.getString("widgetSnapshot", null)?.let { runCatching { json.decodeFromString<WidgetSnapshot>(it) }.getOrNull() }
         set(v) = prefs.edit().putString("widgetSnapshot", v?.let { json.encodeToString(it) }).apply()
 
+    // Daily loop, goal, bookmarks, challenges (ports of the iOS phases 1–5)
+    var dailyAyahDay: String?
+        get() = prefs.getString("dailyAyahDay", null)
+        set(v) = prefs.edit().putString("dailyAyahDay", v).apply()
+    var extraInsightId: String?
+        get() = prefs.getString("extraInsightId", null)
+        set(v) = prefs.edit().putString("extraInsightId", v).apply()
+    var dailyGoal: DailyGoal
+        get() = runCatching { DailyGoal.valueOf(prefs.getString("dailyGoal", "PORTION")!!) }.getOrDefault(DailyGoal.PORTION)
+        set(v) = prefs.edit().putString("dailyGoal", v.name).apply()
+    var bookmarks: List<QuranPosition>
+        get() = prefs.getString("bookmarks", null)?.let { runCatching { json.decodeFromString<List<QuranPosition>>(it) }.getOrNull() } ?: emptyList()
+        set(v) = prefs.edit().putString("bookmarks", json.encodeToString(v)).apply()
+    var lastSurahPosition: QuranPosition?
+        get() = prefs.getString("lastSurahPosition", null)?.let { runCatching { json.decodeFromString<QuranPosition>(it) }.getOrNull() }
+        set(v) = prefs.edit().putString("lastSurahPosition", v?.let { json.encodeToString(it) }).apply()
+    var challenges: List<ChallengeEnrollment>
+        get() = prefs.getString("challenges", null)?.let { runCatching { json.decodeFromString<List<ChallengeEnrollment>>(it) }.getOrNull() } ?: emptyList()
+        set(v) = prefs.edit().putString("challenges", json.encodeToString(v)).apply()
+    var kahfFridays: Set<String>
+        get() = prefs.getStringSet("kahfFridays", emptySet()) ?: emptySet()
+        set(v) = prefs.edit().putStringSet("kahfFridays", v).apply()
+    var kahfAyat: Map<String, List<Int>>
+        get() = prefs.getString("kahfAyat", null)?.let { runCatching { json.decodeFromString<Map<String, List<Int>>>(it) }.getOrNull() } ?: emptyMap()
+        set(v) = prefs.edit().putString("kahfAyat", json.encodeToString(v)).apply()
+    /** The support card on Home stays hidden until this time after "Not now". */
+    var supportHiddenUntil: Long
+        get() = prefs.getLong("supportHiddenUntil", 0L)
+        set(v) = prefs.edit().putLong("supportHiddenUntil", v).apply()
+
+    /** What the streak widget and pause screen show. */
+    fun recordStreakForWidget(current: Int, isTodayRead: Boolean, readDays: List<String>) {
+        prefs.edit().putInt("streakCurrent", current).putBoolean("streakTodayRead", isTodayRead)
+            .putStringSet("streakReadDays", readDays.toSet()).apply()
+    }
+    val streakCurrent: Int get() = prefs.getInt("streakCurrent", 0)
+    val streakTodayRead: Boolean get() = prefs.getBoolean("streakTodayRead", false)
+    val streakReadDays: Set<String> get() = prefs.getStringSet("streakReadDays", emptySet()) ?: emptySet()
+
     // Diagnostics
     val pauseEvents: List<String> get() = prefs.getString("pauseEvents", "")!!.split("\n").filter { it.isNotEmpty() }
     fun recordEvent(text: String) {
