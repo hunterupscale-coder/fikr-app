@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="parchment">#F5EFE3</color>
+    <color name="ink">#1F2A2E</color>
+    <color name="amber">#C8874A</color>
+    <color name="midnight">#0D1424</color>
+    <color name="cream">#EEE7D9</color>
+    <color name="gold">#C9A85C</color>
+</resources>

@@ -1,0 +1,36 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "ios/Fikr/Resources/Quran/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", "ios/Fikr/Resources/Quran/**", ".github/workflows/android.yml"]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fikr-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
