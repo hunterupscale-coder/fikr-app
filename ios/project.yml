@@ -22,7 +22,7 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities)
     DEVELOPMENT_TEAM: MT6CRHQFGC
     CODE_SIGN_STYLE: Automatic
@@ -52,6 +52,8 @@ targets:
     info:
       path: Fikr/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Fikr
         ITSAppUsesNonExemptEncryption: false
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
@@ -102,6 +104,8 @@ targets:
     info:
       path: ShieldConfiguration/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Fikr Shield
         NSExtension:
           NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
@@ -124,6 +128,8 @@ targets:
     info:
       path: ShieldAction/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Fikr Shield Action
         NSExtension:
           NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
@@ -149,6 +155,8 @@ targets:
     info:
       path: DeviceActivityMonitor/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Fikr Monitor
         NSExtension:
           NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
@@ -175,6 +183,8 @@ targets:
     info:
       path: FikrWidget/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Fikr
         UIAppFonts: [AmiriQuran-Regular.ttf]
         NSExtension:
