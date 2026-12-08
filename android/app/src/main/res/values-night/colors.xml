@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark mode: the day background turns into the Layl palette, as in the app. -->
+<resources>
+    <color name="parchment">#0D1424</color>
+</resources>
