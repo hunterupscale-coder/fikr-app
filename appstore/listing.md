@@ -1,10 +1,11 @@
 # Fikr 1.0 · App Store listing (en-US)
 
 ## Name
-Fikr
+Fikr: Quran Before Scroll
+("Fikr" alone is taken by another developer.)
 
 ## Subtitle (30 max)
-Quran before the scroll
+Read an ayah before you scroll
 
 ## Promotional text (170 max)
 Pause the apps that pull you in and read today's ayah first: the Arabic, its meaning and what's in it for you. About a minute a day. The Quran is always free.
