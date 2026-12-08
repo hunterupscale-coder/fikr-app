@@ -189,13 +189,19 @@ struct SettingsView: View {
                 Section {
                     Text("Your screen-time data stays on this phone — Apple doesn't share it with us. Reflections never leave your device. No ads, no trackers.")
                         .font(.footnote)
-                    Toggle("Share anonymous usage counts", isOn: Binding(
-                        get: { analyticsOn },
-                        set: { analyticsOn = $0; Analytics.isEnabled = $0 }))
+                    if !Analytics.appID.isEmpty {
+                        Toggle("Share anonymous usage counts", isOn: Binding(
+                            get: { analyticsOn },
+                            set: { analyticsOn = $0; Analytics.isEnabled = $0 }))
+                    }
+                    Link("Privacy Policy", destination: AppConfig.privacyURL)
+                    Link("Terms of Use", destination: AppConfig.termsURL)
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("Counts like “a 7-day streak was reached” help us see whether Fikr helps. They never include what you read, your reflections or who you are.")
+                    if !Analytics.appID.isEmpty {
+                        Text("Counts like “a 7-day streak was reached” help us see whether Fikr helps. They never include what you read, your reflections or who you are.")
+                    }
                 }
                 .listRowBackground(Color.card)
 

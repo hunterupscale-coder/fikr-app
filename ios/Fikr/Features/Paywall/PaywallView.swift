@@ -85,6 +85,17 @@ struct PaywallView: View {
                     .font(TFont.ui(13))
                     .foregroundStyle(Color.inkSecondary)
                     .frame(minHeight: 44)
+                Text("Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel in Settings › Apple ID › Subscriptions.")
+                    .font(TFont.ui(11))
+                    .foregroundStyle(Color.inkSecondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 16) {
+                    Link("Terms of Use", destination: AppConfig.termsURL)
+                    Link("Privacy Policy", destination: AppConfig.privacyURL)
+                }
+                .font(TFont.ui(12))
+                .foregroundStyle(Color.inkSecondary)
+                .frame(minHeight: 32)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
@@ -177,6 +188,8 @@ struct PaywallView: View {
 
 enum AppConfig {
     static let supportEmail = "hello@jiqmedia.com"
+    static let privacyURL = URL(string: "https://hunterupscale-coder.github.io/fikr-app/privacy.html")!
+    static let termsURL = URL(string: "https://hunterupscale-coder.github.io/fikr-app/terms.html")!
     static var freePlusRequestURL: URL {
         URL(string: "mailto:\(supportEmail)?subject=Free%20Fikr%20Plus%20request")!
     }
