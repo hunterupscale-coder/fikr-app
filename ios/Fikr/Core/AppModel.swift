@@ -467,7 +467,7 @@ final class AppModel: ObservableObject {
             authorizationError = nil
             return true
         } catch {
-            authorizationError = "Screen Time access wasn't granted. You can allow it later in Settings › Screen Time."
+            authorizationError = "Screen Time access is off, so Fikr can't pause apps. You can change this anytime in Settings. Tap Continue to carry on."
             return false
         }
     }

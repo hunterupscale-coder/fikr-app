@@ -229,7 +229,7 @@ struct HomeView: View {
                     Text("Screen Time access is off, so apps aren't being paused.")
                         .font(TFont.ui(14)).foregroundStyle(Color.amberText)
                     Spacer(minLength: 0)
-                    Button("Turn on") {
+                    Button("Set up") {
                         Task {
                             if await model.requestScreenTimeAuthorization() { model.activatePause() }
                         }

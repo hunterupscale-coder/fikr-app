@@ -48,7 +48,7 @@ struct SettingsView: View {
                         }
                     }
                     if !model.isScreenTimeAuthorized {
-                        Button("Allow Screen Time access") {
+                        Button("Set up Screen Time") {
                             Task { _ = await model.requestScreenTimeAuthorization() }
                         }
                     }

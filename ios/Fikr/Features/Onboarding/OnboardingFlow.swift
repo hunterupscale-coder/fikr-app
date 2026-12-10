@@ -11,7 +11,8 @@ struct OnboardingFlow: View {
     @State private var step: Step = .welcome
     @State private var isPickerPresented = false
     @State private var isLocating = false
-    @State private var locationFailed = false
+    @State private var screenTimeAsked = false
+    @Environment(\.openURL) private var openURL
 
     private let intentionOptions = ["Be more present in salah", "Understand the Quran", "Scroll less", "Prepare for Ramadan", "Build a daily habit"]
     private let appOptions = ["Instagram", "TikTok", "YouTube", "Snapchat", "X", "Reddit", "Netflix", "Games"]
@@ -282,46 +283,31 @@ struct OnboardingFlow: View {
         page(eyebrow: "Prayer times",
              title: "Pause your apps when it's time to pray",
              subtitle: "At each salah, your chosen apps pause with \"It's time for Dhuhr\". Tap \"I've prayed\" to continue.",
-             cta: prayerCTA,
+             cta: "Continue",
              ctaEnabled: !isLocating,
              action: {
                  Task {
-                     if model.prayerSettings.isEnabled && !model.prayerSettings.hasLocation && !locationFailed {
+                     // The system prompt is the user's choice: allowing turns prayer pauses on,
+                     // declining leaves them off. Onboarding carries on either way.
+                     if !model.prayerSettings.hasLocation {
                          isLocating = true
-                         locationFailed = !(await model.updatePrayerLocation())
+                         let located = await model.updatePrayerLocation()
                          isLocating = false
-                         if locationFailed { return }   // show the message; tapping again continues
+                         model.prayerSettings.isEnabled = located
+                     } else {
+                         model.prayerSettings.isEnabled = true
                      }
                      next()
                  }
              }) {
             VStack(alignment: .leading, spacing: 10) {
-                ChoiceRow(title: "Yes, pause at prayer times",
-                          subtitle: "Recommended. Times are calculated on your phone.",
-                          isSelected: model.prayerSettings.isEnabled) {
-                    model.prayerSettings.isEnabled = true
-                    locationFailed = false
-                }
-                ChoiceRow(title: "Not now",
-                          subtitle: "You can turn it on later in Settings › Prayer times.",
-                          isSelected: !model.prayerSettings.isEnabled) {
-                    model.prayerSettings.isEnabled = false
-                    locationFailed = false
-                }
-                Text("Your approximate location is used once to calculate prayer times. It's rounded to about 1 km and never leaves your phone.")
+                Text("To calculate prayer times, Fikr uses your approximate location once. It's rounded to about 1 km and never leaves your phone.")
+                    .font(TFont.ui(15)).foregroundStyle(Color.inkSecondary)
+                Text("Without location, prayer-time pauses stay off. You can turn them on anytime in Settings › Prayer times.")
                     .font(TFont.ui(13)).foregroundStyle(Color.inkSecondary).padding(.top, 6)
-                if locationFailed {
-                    Text("Location wasn't allowed, so we can't calculate prayer times yet. Tap Continue to carry on — you can set it later in Settings › Prayer times.")
-                        .font(TFont.ui(14)).foregroundStyle(Color.amberText)
-                }
                 if isLocating { ProgressView() }
             }
         }
-    }
-
-    private var prayerCTA: String {
-        if !model.prayerSettings.isEnabled || model.prayerSettings.hasLocation || locationFailed { return "Continue" }
-        return "Allow location & continue"
     }
 
     private var privacy: some View {
@@ -345,10 +331,14 @@ struct OnboardingFlow: View {
         page(eyebrow: "One permission",
              title: "To pause \(model.hardestApp), we need Screen Time access",
              subtitle: "Apple will ask you next. This lets Fikr show a pause when you open the apps you choose — nothing more.",
-             cta: "Allow Screen Time access",
+             cta: "Continue",
              action: {
                  Task {
-                     if await model.requestScreenTimeAuthorization() { next() }
+                     // Declining is respected: we explain, offer Settings, and let the user carry on.
+                     if screenTimeAsked && !model.isScreenTimeAuthorized { next(); return }
+                     let granted = await model.requestScreenTimeAuthorization()
+                     screenTimeAsked = true
+                     if granted { next() }
                  }
              }) {
             VStack(alignment: .leading, spacing: 12) {
@@ -356,6 +346,10 @@ struct OnboardingFlow: View {
                 Text("**What we can't do:** see what you watch, read your messages, or know which apps you use.").font(TFont.ui(15))
                 if let error = model.authorizationError {
                     Text(error).font(TFont.ui(14)).foregroundStyle(Color.amberText)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .font(TFont.ui(15, weight: .semibold)).foregroundStyle(Color.sage)
                 }
             }
             .padding(20)
@@ -393,7 +387,7 @@ struct OnboardingFlow: View {
         page(eyebrow: "A daily nudge",
              title: "When should we remind you?",
              subtitle: "One gentle reminder a day, plus an evening one only if you haven't read yet. You can change this anytime.",
-             cta: model.reminderSettings.isEnabled ? "Turn on reminders" : "Continue without reminders",
+             cta: "Continue",
              action: {
                  // The notification permission also lets the pause screen link to today's ayah.
                  Task {
